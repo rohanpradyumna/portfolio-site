@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { marked } from "marked";
 import { formatDate, getPost, getPostSlugs } from "@/lib/posts";
+import ReadAloud from "./ReadAloud";
 import "./post.css";
 
 const KNOWN_TAGS = new Set(["ai", "startups", "philosophy", "life"]);
@@ -57,6 +58,13 @@ export default async function BlogPostPage({
   if (!post) notFound();
 
   const html = await marked.parse(post.body, { gfm: true, breaks: true });
+  const words = post.body
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/\]\([^)]*\)/g, " ")
+    .split(/\s+/)
+    .filter((w) => /\w/.test(w)).length;
+  // ~150 wpm: a typical speech-synthesis pace, slowed slightly by ReadAloud's rate.
+  const listenMinutes = Math.max(1, Math.round(words / 150));
 
   return (
     <>
@@ -91,6 +99,7 @@ export default async function BlogPostPage({
           )}
           <h1 className="postTitle">{post.meta.title}</h1>
           <div className="postMeta">{formatDate(post.meta.date)}</div>
+          <ReadAloud minutes={listenMinutes} />
         </header>
 
         <div

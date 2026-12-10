@@ -224,3 +224,119 @@
   .postBrand .name { font-size: 22px; }
   .postTitle { font-size: 28px; }
 }
+
+/* Read aloud */
+.listenButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 8px 14px 8px 12px;
+  border: 1px solid var(--grid-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background-color 0.2s, transform 0.15s;
+}
+.listenButton:active { transform: scale(0.97); }
+.listenButton:focus-visible { outline: 2px solid var(--accent-orange); outline-offset: 3px; }
+.listenButton[aria-pressed="true"] { border-color: var(--accent-orange); color: var(--accent-orange); }
+
+/* box-shadow widens the highlight past the text without shifting layout. */
+.postTitle.isReading,
+.postBody .isReading {
+  background-color: rgba(242, 194, 48, 0.26);
+  box-shadow: 0 0 0 6px rgba(242, 194, 48, 0.26);
+  border-radius: 2px;
+}
+.postTitle,
+.postBody p,
+.postBody li,
+.postBody h2,
+.postBody h3 {
+  transition: background-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.listenDock {
+  position: fixed;
+  left: 50%;
+  bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px));
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 10px 30px rgba(26, 26, 26, 0.22), 0 2px 6px rgba(26, 26, 26, 0.12);
+  transform: translateX(-50%);
+  animation: dockIn 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+@keyframes dockIn {
+  from { opacity: 0; transform: translate(-50%, 14px) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+.dockBtn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.15s;
+}
+.dockBtn:active { transform: scale(0.92); }
+.dockBtn:focus-visible { outline: 2px solid var(--accent-yellow, #f2c230); outline-offset: 1px; }
+.dockBtn.primary { background: var(--paper); color: var(--ink); width: 40px; height: 40px; }
+.dockMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 132px;
+  margin: 0 8px 0 6px;
+}
+.dockLabel {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  color: rgba(250, 247, 239, 0.75);
+}
+.dockTrack {
+  position: relative;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(250, 247, 239, 0.18);
+  overflow: hidden;
+}
+.dockFill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent-yellow, #f2c230);
+  transform-origin: left;
+  transition: transform 0.4s ease;
+}
+
+@media (hover: hover) {
+  .listenButton:hover { border-color: var(--accent-orange); color: var(--accent-orange); }
+  .dockBtn:hover { background: rgba(250, 247, 239, 0.12); }
+  .dockBtn.primary:hover { background: #fff; }
+}
+@media (max-width: 420px) {
+  .dockMeta { width: 92px; }
+}
+@media (pointer: coarse) {
+  .dockBtn { width: 44px; height: 44px; }
+  .dockBtn.primary { width: 46px; height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .listenDock { animation: none; }
+  .dockFill, .postTitle, .postBody p, .postBody li, .postBody h2, .postBody h3 { transition: none; }
+}
