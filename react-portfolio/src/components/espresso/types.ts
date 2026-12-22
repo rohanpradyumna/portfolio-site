@@ -3,7 +3,8 @@ import type * as THREE from 'three';
 /*
  * The contract every prop in the espresso film is built against.
  * 1 unit = 1 cm, y up, countertop at y = 0. The whole film is a pure function
- * of time: seek anywhere, in any order, and the frame is identical.
+ * of
+ * (time, run): seek anywhere, in any order, and the frame is identical.
  */
 
 export type Tier = 'high' | 'low';
@@ -46,6 +47,8 @@ export interface FrameState {
   leveller: Pose;
   tamper: Pose;
   puckScreen: Pose;
+  /** Measuring beaker that catches the shot. */
+  beaker: Pose;
   cup: Pose;
   hand: { pose: HandPose; presence: number };
 
@@ -65,6 +68,20 @@ export interface FrameState {
   yieldG: number;
   blond: number;
   crema: number;
+  /** Film second of the pour's own choreography: 70.8 first drops, 84 the pump stops. Draw the pour from this, never from t. */
+  pourT: number;
+  /** 0 the water moved evenly, 1 nearly all of it went down one hole. Known from the start of the shot. */
+  channel: number;
+  /** How hard that hole is spraying at this moment, 0 to 1. */
+  jet: number;
+  coffeeMl: number;
+  cremaMl: number;
+  grind: 'coarse' | 'right' | 'fine';
+  stirred: boolean;
+  /** Share of the drink that has left the beaker for the cup, 0 to 1. */
+  decant: number;
+  /** How hard the beaker is being swirled, 0 to 1. */
+  swirl: number;
 
   /** Cutaways: 0 closed, 1 open. */
   cut: number;

@@ -1,17 +1,23 @@
 import type { FrameState } from './types';
-import { clamp01, lerp, smooth } from './timeline';
-import { CUES, LOOPS, render, roomImpulse, type Cue, type LoopId } from './parts/audio-cues';
+import { DURATION, clamp01, lerp, smooth } from './timeline';
+import { CUES, DROPS, LEVER, LOOPS, PRESS, STRAIN, render, roomImpulse, type Clip, type Cue, type LoopId } from './parts/audio-cues';
 import { db } from './parts/audio-dsp';
+import { seeded } from './noise';
 
 /*
  * The film's sound, following the film's clock. The picture says what time it
  * is and this file makes the speakers agree: struck sounds are scheduled a
  * breath ahead so they land on their frame, machines and water are loops that
  * the frame steers. Nothing is ever queued while the context is asleep.
+ *
+ * While a visitor's hands are on the machine the film's clock belongs to them:
+ * it stands, creeps or leaps. Nothing can be scheduled ahead then, so sounds
+ * fire as they are passed and the rest follows what the frame says.
  */
 
 export interface EspressoAudio {
-  sync(f: Readonly<FrameState>, playing: boolean): void;
+  /** Call once per frame. `hands` while the visitor is performing and f.t is not running at its own pace. */
+  sync(f: Readonly<FrameState>, playing: boolean, hands?: boolean): void;
   setMuted(m: boolean): void;
   dispose(): void;
 }
@@ -26,10 +32,29 @@ const AHEAD = 0.12;
 const DRIFT = 0.2;
 const FADE = 0.012;
 
-const LOOP_IDS: LoopId[] = ['room', 'motor', 'crackle', 'pump', 'pour'];
+/** Under a hand, a step longer than this skips what it flew over. */
+const LEAP = 1;
+/** Except the bottom of the tamp, which can be reached in one push. */
+const LONG_LEAP = 2.5;
+/** Kilos between one collapse of the grounds and the next, and how far a finger may wobble unheard. */
+const GRAIN_KG = 0.24;
+const STRAIN_KG = 0.7;
+const WOBBLE_KG = 0.3;
+const FULL_KG = 15;
+/** Brimful, in ml. Filling the glass tunes it. */
+const BEAKER_ML = 85;
+/** Grams between drops when a shot can only drip. */
+const DROP_G = 0.3;
+/** The gauge never quite reads zero. That is not a pump running. */
+const IDLE_BAR = 0.12;
+
+const LOOP_IDS: LoopId[] = ['room', 'motor', 'crackle', 'pump', 'pour', 'spit'];
 const NYQUIST_SAFE = 18000;
 
 interface Voice {
+  clip: Clip;
+  /** Context time at which it starts. */
+  at: number;
   source: AudioBufferSourceNode;
   gain: GainNode;
 }
@@ -83,7 +108,7 @@ function createCore(ctx: BaseAudioContext, awake: () => boolean, latency: () => 
 
   /* Buffers are drawn once, on first need or in idle time, whichever comes first. */
   const cueBuffers = new Map<string, AudioBuffer>();
-  const cueBuffer = (c: Cue) => {
+  const cueBuffer = (c: Clip) => {
     let b = cueBuffers.get(c.id);
     if (!b) cueBuffers.set(c.id, (b = toBuffer(ctx, render(c.make, sr, c.peak))));
     return b;
@@ -110,13 +135,13 @@ function createCore(ctx: BaseAudioContext, awake: () => boolean, latency: () => 
     return { gain, tone, source: null as AudioBufferSourceNode | null };
   };
   const loops = Object.fromEntries(LOOP_IDS.map((id) => [id, node()])) as Record<LoopId, ReturnType<typeof node>>;
-  // The cup is a small resonator, and filling it tunes it upward.
-  const cupTone = ctx.createBiquadFilter();
-  cupTone.type = 'peaking';
-  cupTone.Q.value = 2.2;
-  cupTone.gain.value = 7;
+  // The glass is a small resonator, and filling it tunes it upward.
+  const glassTone = ctx.createBiquadFilter();
+  glassTone.type = 'peaking';
+  glassTone.Q.value = 2.2;
+  glassTone.gain.value = 7;
   loops.pour.tone.disconnect();
-  loops.pour.tone.connect(cupTone).connect(loops.pour.gain);
+  loops.pour.tone.connect(glassTone).connect(loops.pour.gain);
   // A little of the machine room for the beds too, or they sound glued to the glass.
   const bedSend = ctx.createGain();
   bedSend.gain.value = 0.16;
@@ -142,7 +167,7 @@ function createCore(ctx: BaseAudioContext, awake: () => boolean, latency: () => 
     steer(l.source.playbackRate, rate, tau);
   };
 
-  const todo: (() => void)[] = [...LOOP_IDS.map((id) => () => startLoop(id)), ...CUES.map((c) => () => void cueBuffer(c))];
+  const todo: (() => void)[] = [...LOOP_IDS.map((id) => () => startLoop(id)), ...[...CUES, ...Object.values(LEVER), ...PRESS, ...STRAIN, ...DROPS].map((c) => () => void cueBuffer(c))];
   const drawNext = () => {
     todo.shift()?.();
     return todo.length > 0;
@@ -150,13 +175,18 @@ function createCore(ctx: BaseAudioContext, awake: () => boolean, latency: () => 
 
   let prev = NaN;
   let prevGround = 0;
+  let prevDecant = 0;
   let chew = 0;
+  /** How long a hand has left the clock standing. */
+  let still = 0;
 
   const steerBeds = (f: Readonly<FrameState>, dt: number) => {
     const t = f.t;
     // Everything makes way before the tamp, and comes back only once it is done.
-    const quiet = 1 - smooth((t - 40.1) / 0.6) * (1 - smooth((t - 46) / 3));
-    level('room', db(-41) * quiet * smooth(t / 1.5) * (1 - smooth((t - 92) / 3.5)), 260, 1, 0.08);
+    const hush = 1 - smooth((t - 40.1) / 0.6) * (1 - smooth((t - 46) / 3));
+    // A visitor who hesitates there should hear a kitchen, not a dead speaker.
+    const quiet = Math.max(hush, 0.6 * smooth((still - 1) / 2.5));
+    level('room', db(-41) * quiet * smooth(t / 1.5) * (1 - smooth((t - DURATION + 4) / 3.5)), 260, 1, 0.08);
 
     // Grinder. Beans load the motor, so it drops a little while it is eating.
     if (dt > 0) chew = lerp(chew, clamp01((f.ground - prevGround) / dt / 0.2), 0.25);
@@ -169,29 +199,49 @@ function createCore(ctx: BaseAudioContext, awake: () => boolean, latency: () => 
 
     // Pump. Pitch barely moves, as it is tied to the mains. What load adds is edge.
     const push = clamp01(f.bar / 9);
-    level('pump', f.bar > 0.01 ? db(lerp(-26, -22, push)) * smooth(f.bar / 0.8) : 0, 480 + 1000 * push, 0.9 + 0.11 * push, 0.05);
+    // Pushing against a puck that will not let go, it bogs down and strains.
+    const choked = f.grind === 'fine' ? smooth((1.2 - f.flow) / 0.5) : 0;
+    const labour = choked * smooth((f.bar - 4) / 4);
+    const heave = 1 + 0.13 * labour * Math.sin(ctx.currentTime * 5.3);
+    level('pump', f.bar > IDLE_BAR ? db(lerp(-26, -22, push) + 3 * labour) * smooth((f.bar - IDLE_BAR) / 0.7) * heave : 0, 480 + 1000 * push + 500 * labour, (0.9 + 0.11 * push) * (1 - 0.09 * labour), 0.05);
 
+    // The stream. Past a good flow it stops singing and starts gushing: louder, lower, broader.
     const wetness = clamp01(f.flow / 2.1);
-    level('pour', db(-20) * Math.pow(wetness, 0.8), 900 + 2300 * wetness, 0.92 + 0.1 * wetness, 0.06);
-    steer(cupTone.frequency, 480 + 420 * clamp01(f.yieldG / 36), 0.2);
+    const gush = clamp01((f.flow - 2.1) / 3.2);
+    const ml = f.coffeeMl + f.cremaMl;
+    // Glass to cup: the same water, a much bigger stream, into a vessel that fills as the other empties.
+    const spill = dt > 0 ? clamp01((((f.decant - prevDecant) / dt) * ml) / 30) : 0;
+    prevDecant = f.decant;
+    if (f.decant > 0) {
+      level('pour', db(-17) * Math.pow(spill, 0.7), 1100 + 1900 * spill, 0.86 + 0.08 * spill, 0.06);
+      steer(glassTone.frequency, 470 + 430 * f.decant * clamp01(ml / 40), 0.12);
+    } else {
+      level('pour', db(-20 + 7.5 * gush) * Math.pow(wetness, 0.8) * (1 - 0.72 * choked), 900 + 2300 * wetness - 900 * gush, (0.92 + 0.1 * wetness) * (1 - 0.24 * gush), 0.06);
+      // A shorter column of air over the coffee is a higher note.
+      steer(glassTone.frequency, (560 / (1 - 0.6 * clamp01(ml / BEAKER_ML))) * (1 - 0.22 * gush), 0.2);
+    }
+    level('spit', f.jet > 0.02 ? db(-20) * Math.pow(f.jet, 0.8) : 0, 5200 + 3000 * f.jet, 0.94 + 0.12 * f.jet, 0.05);
   };
 
   /* Struck and drawn sounds */
   const voices = new Set<Voice>();
-  const play = (cue: Cue, at: number, offset: number) => {
+  const play = (cue: Clip, at: number, offset = 0, loud = 1, rate = 1) => {
+    if (loud < 0.01) return;
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
     const send = ctx.createGain();
     source.buffer = cueBuffer(cue);
     if (offset >= source.buffer.duration - 0.05) return;
+    source.playbackRate.value = rate;
     send.gain.value = cue.room;
+    gain.gain.value = loud;
     if (offset > 0) {
       gain.gain.setValueAtTime(0, at);
-      gain.gain.linearRampToValueAtTime(1, at + 0.04);
+      gain.gain.linearRampToValueAtTime(loud, at + 0.04);
     }
     source.connect(gain).connect(dry);
     gain.connect(send).connect(wet);
-    const v = { source, gain };
+    const v: Voice = { clip: cue, at, source, gain };
     voices.add(v);
     source.onended = () => {
       voices.delete(v);
@@ -201,69 +251,216 @@ function createCore(ctx: BaseAudioContext, awake: () => boolean, latency: () => 
     source.start(at, offset);
   };
 
-  const hush = () => {
+  const fade = (v: Voice, tau = FADE) => {
     const now = ctx.currentTime;
-    for (const v of voices) {
+    // One that has not begun yet can simply never begin.
+    if (v.at <= now) {
       v.gain.gain.cancelScheduledValues(now);
-      v.gain.gain.setTargetAtTime(0, now, FADE);
-      v.source.stop(now + FADE * 5);
+      v.gain.gain.setTargetAtTime(0, now, tau);
+      v.source.stop(now + tau * 7);
+    } else v.source.stop();
+    voices.delete(v);
+  };
+  const hush = () => voices.forEach((v) => fade(v));
+
+  /* What hands do. All of it is driven by change, so holding still is silent. */
+  const rnd = seeded('hands');
+
+  /** Paddle position last heard. */
+  let heard = 0;
+  let clacked = -1;
+  const moveLever = (f: Readonly<FrameState>) => {
+    const p = f.paddle;
+    const by = p - heard;
+    const now = ctx.currentTime;
+    const shut = p < 0.01;
+    // It clacks into its three rests. Dragged in between, it only ticks.
+    const rests = shut || Math.abs(p - 0.5) < 0.01 || p > 0.99;
+    if (Math.abs(by) < (rests ? 0.03 : 0.15) || (!shut && now - clacked < (rests ? 0.06 : 0.12))) return;
+    const loud = rests ? lerp(0.75, 1, clamp01(Math.abs(by) / 0.4)) : 0.4;
+    play(shut ? LEVER.off : by > 0 && p > 0.75 ? LEVER.full : LEVER.half, now, 0, loud);
+    // The group lets go of whatever it was holding.
+    if (shut) play(LEVER.vent, now + 0.1, 0, clamp01(f.bar / 8));
+    heard = p;
+    clacked = now;
+  };
+
+  /** The force the grounds have already answered to. It follows a loosening finger down, a little late. */
+  let grip = 0;
+  let packed = 0;
+  let creaked = 0;
+  const press = (kg: number, dt: number) => {
+    grip = Math.min(grip, kg + WOBBLE_KG);
+    const strained = kg > FULL_KG && grip >= FULL_KG - GRAIN_KG;
+    const each = strained ? STRAIN_KG : GRAIN_KG;
+    const n = Math.floor((kg - grip) / each);
+    if (n < 1) return;
+    const now = ctx.currentTime;
+    // A flick would ask for sixty at once. A handful, spread over a moment, is the same crunch.
+    const count = Math.min(n, strained ? 1 : 5);
+    const over = Math.max(dt, n > count ? 0.045 : 0.012);
+    const speed = (n * each) / Math.max(0.01, now - creaked);
+    // Faster is louder, but grains piling up must not outshout the thunk they lead to.
+    const haste = (0.62 + 0.38 * clamp01(speed / 14)) * Math.pow(1 + speed * 0.08, -0.35);
+    for (let i = 0; i < count; i++) {
+      const at = now + (over * (i + rnd())) / count;
+      const pitch = 0.94 + 0.12 * rnd();
+      if (strained) {
+        const past = clamp01((kg - FULL_KG) / 15);
+        play(STRAIN[Math.min(STRAIN.length - 1, Math.floor(past * (STRAIN.length - 1) + rnd() * 1.5))], at, 0, 0.5 + 0.5 * past, pitch);
+        continue;
+      }
+      const load = clamp01((grip + (n * each * (i + 1)) / count) / FULL_KG);
+      // Coffee only collapses once. Pressing again over old ground barely stirs it.
+      const fresh = load * FULL_KG > packed - 0.5 ? 1 : 0.3;
+      const loud = (0.42 + 0.58 * load) * haste * (0.6 + 0.4 * rnd()) * fresh;
+      play(PRESS[Math.min(PRESS.length - 1, Math.floor(load * (PRESS.length - 1) + rnd() * 1.5))], at, 0, loud, pitch);
     }
-    voices.clear();
+    grip += n * each;
+    packed = Math.max(packed, Math.min(grip, FULL_KG));
+    creaked = now;
+  };
+
+  /** Coffee in the glass at the last drop. */
+  let dropped = 0;
+  const drip = (f: Readonly<FrameState>) => {
+    if (f.grind !== 'fine' || f.yieldG < dropped || f.yieldG - dropped > 3) dropped = f.yieldG;
+    if (f.yieldG - dropped < DROP_G) return;
+    dropped = f.yieldG + (rnd() - 0.5) * 0.12;
+    play(DROPS[Math.floor(rnd() * DROPS.length)], ctx.currentTime, 0, 0.55 + 0.45 * rnd(), 0.92 + 0.2 * rnd());
   };
 
   let running = false;
-  /** Sounds up to this film second are already on their way. */
-  let horizon = 0;
+  let handled = false;
+  let prevPour = NaN;
+  let prevNow = 0;
+  /** Sounds up to these seconds are already played or on their way. */
+  let filmDone = 0;
+  let pourDone = 0;
   let filmZero = 0;
   let clockZero = 0;
 
   const rest = () => {
+    handled = false;
     if (!running) return;
     running = false;
     hush();
     steer(beds.gain, 0, FADE);
   };
 
-  const begin = (t: number) => {
-    running = true;
-    horizon = t;
+  const anchor = (t: number) => {
     filmZero = t;
     clockZero = ctx.currentTime;
+  };
+
+  /** Pick up anything long that is already under way. */
+  const join = (f: Readonly<FrameState>, clock?: 'pour') => {
+    const t = clock ? f.pourT : f.t;
+    for (const c of CUES) {
+      if (!c.join || c.clock !== clock || c.t >= t || t >= c.t + 6) continue;
+      if (![...voices].some((v) => v.clip === c)) play(c, ctx.currentTime, t - c.t, c.level?.(f));
+    }
+  };
+
+  const begin = (f: Readonly<FrameState>, step: number, hands: boolean) => {
+    running = true;
+    filmDone = hands ? f.t - Math.max(0, step) : f.t;
+    pourDone = f.pourT;
+    anchor(f.t);
     steer(beds.gain, 1, 0.03);
-    // Pick up anything long that was already under way.
-    for (const c of CUES) if (c.join && c.t < t && t < c.t + 6) play(c, ctx.currentTime, t - c.t);
+    if (hands) return;
+    join(f);
+    join(f, 'pour');
+  };
+
+  /** The film was a breath ahead of itself. Take back what it promised but the hand has not reached. */
+  const takeOver = (f: Readonly<FrameState>) => {
+    filmDone = Math.min(filmDone, f.t);
+    pourDone = Math.min(pourDone, f.pourT);
+    for (const v of voices) {
+      const c = v.clip as Cue;
+      if (c.byHand === 'never') fade(v, ctx.currentTime - v.at < 0.1 ? 0.004 : 0.03);
+      else if (c.t > (c.clock ? f.pourT : f.t)) {
+        if (v.at > ctx.currentTime) fade(v);
+        else if (c.clock) pourDone = Math.max(pourDone, c.t);
+        else filmDone = Math.max(filmDone, c.t);
+      }
+    }
+    grip = f.forceKg;
+    if (f.t < 41.5) packed = 0;
+  };
+
+  /** On the film's own clock: a breath ahead, so that sounds land on their frame. */
+  const cueAhead = (f: Readonly<FrameState>, step: number, pourStep: number) => {
+    const now = ctx.currentTime;
+    const late = latency();
+    // A slow shot's pour runs at its own pace against the film's.
+    const pace = step > 0 && pourStep >= 0 && pourStep < SEEK ? Math.min(3, Math.max(0.1, pourStep / step)) : 1;
+    for (const c of CUES) {
+      const t = c.clock ? f.pourT : f.t;
+      const rate = c.clock ? pace : 1;
+      if (c.t > (c.clock ? pourDone : filmDone) && c.t <= t + AHEAD * rate) play(c, Math.max(now, now + (c.t - t) / rate - late), 0, c.level?.(f));
+    }
+    filmDone = Math.max(filmDone, f.t + AHEAD);
+    pourDone = Math.max(pourDone, f.pourT + AHEAD * pace);
+  };
+
+  /** On the visitor's clock: as they are passed, and not at all if they were leapt over. */
+  const cuePassed = (f: Readonly<FrameState>, step: number, pourStep: number) => {
+    for (const c of CUES) {
+      if (c.byHand === 'never' || c.t <= (c.clock ? pourDone : filmDone) || c.t > (c.clock ? f.pourT : f.t)) continue;
+      if ((c.clock ? pourStep : step) <= (c.byHand === 'must' ? LONG_LEAP : LEAP)) play(c, ctx.currentTime, 0, c.level?.(f));
+    }
+    filmDone = Math.max(filmDone, f.t);
+    pourDone = Math.max(pourDone, f.pourT);
   };
 
   return {
-    sync(f, playing) {
+    sync(f, playing, hands = false) {
       const t = f.t;
-      const step = t - prev;
-      prev = t;
-      if (!playing || !awake()) {
-        rest();
-        prevGround = f.ground;
-        return;
-      }
-      if (!(step >= 0 && step < SEEK)) {
-        // First frame or a scrub: go quiet, and let the next honest step start things up.
-        rest();
-        prevGround = f.ground;
-        chew = 0;
-        return;
-      }
       const now = ctx.currentTime;
-      if (running && Math.abs(t - filmZero - (now - clockZero)) > DRIFT) {
+      const first = Number.isNaN(prev);
+      const step = first ? 0 : t - prev;
+      const pourStep = first ? 0 : f.pourT - prevPour;
+      const dt = Math.min(0.1, now - prevNow);
+      prev = t;
+      prevPour = f.pourT;
+      prevNow = now;
+      const awakeNow = playing && awake();
+      // The frame on which they let go may still leap, so it counts as theirs.
+      const theirs = hands || handled;
+      const honest = theirs ? step > -SEEK : !first && step >= 0 && step < SEEK;
+      if (!awakeNow || !honest || first) {
+        // Paused, a scrub, or the first frame: go quiet, and let the next honest step start things up.
+        rest();
+        prevGround = f.ground;
+        prevDecant = f.decant;
+        heard = f.paddle;
+        dropped = f.yieldG;
+        grip = f.forceKg;
+        still = 0;
+        if (awakeNow) chew = 0;
+        return;
+      }
+      if (!theirs && running && Math.abs(t - filmZero - (now - clockZero)) > DRIFT) {
         hush();
         running = false;
       }
-      if (!running) begin(t);
+      if (!running) begin(f, step, hands);
+      if (hands && !handled) takeOver(f);
+      still = hands && step < 1e-4 ? still + dt : 0;
       steerBeds(f, step);
+      moveLever(f);
+      drip(f);
+      if (hands) press(f.forceKg, dt);
 
-      const late = latency();
-      for (const c of CUES) {
-        if (c.t > horizon && c.t <= t + AHEAD) play(c, Math.max(now, now + (c.t - t) - late), 0);
-      }
-      horizon = Math.max(horizon, t + AHEAD);
+      if (theirs) {
+        cuePassed(f, step, pourStep);
+        anchor(t);
+        // They let go halfway through something: the film carries on with it.
+        if (!hands) join(f);
+      } else cueAhead(f, step, pourStep);
+      handled = hands;
     },
     setMuted(m) {
       steer(master.gain, m ? 0 : MASTER, FADE);

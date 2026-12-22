@@ -254,6 +254,93 @@
   }
 }
 
+/* ---- Choices: the ways to get it wrong ---- */
+.choices {
+  display: flex;
+  gap: 0.4em;
+  margin-top: 1em;
+}
+
+.choice {
+  position: relative;
+  min-height: 2.4em;
+  padding: 0 0.85em;
+  border: 1px solid var(--reel-rule);
+  border-radius: 0.5em;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: max(12px, 0.88em);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms linear;
+}
+
+.choice[aria-checked='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .choice:not([aria-checked='true']):hover {
+    background: var(--paper-secondary);
+  }
+}
+
+@media (pointer: coarse) {
+  .choice {
+    min-height: 44px;
+  }
+}
+
+/* ---- Their shot ---- */
+.result {
+  margin-top: 1em;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  display: flex;
+  gap: 1.5em;
+  margin: 0;
+}
+
+.facts div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.facts dt {
+  font-size: max(11px, 0.76em);
+  color: var(--ink-secondary);
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 1.45em;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.split {
+  display: flex;
+  gap: 2px;
+  height: 0.8em;
+  margin-top: 0.8em;
+  border-radius: 0.2em;
+  overflow: hidden;
+}
+
+.splitKey {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.4em;
+  font-size: max(11px, 0.76em);
+  color: var(--ink-secondary);
+}
+
 /* ---- Scrubber ---- */
 .controls {
   position: absolute;
@@ -562,7 +649,15 @@
   }
 
   /* The body already says 1:2, and the buttons need the room. */
-  .ending .ratio {
+  .ending .ratio,
+  .ending .split,
+  .ending .splitKey {
+    display: none;
+  }
+
+  /* What went wrong matters more than the quote when only one fits. */
+  .judged .quote p,
+  .judged .quote cite {
     display: none;
   }
 
@@ -591,7 +686,7 @@
 
 /* The shortest phones: the longest quote needs the caption's room. */
 @media (max-height: 380px) and (max-width: 1024px) and (orientation: landscape) {
-  .ending .body {
+  .ending:not(.judged) .body {
     display: none;
   }
 }

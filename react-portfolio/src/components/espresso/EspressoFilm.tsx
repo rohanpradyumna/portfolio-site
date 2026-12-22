@@ -5,13 +5,17 @@ import { Takeover } from '@/components/experience/Takeover';
 import { HomeMark } from '@/components/ui/HomeMark';
 import { getAudioContext } from '@/hooks/useAudio';
 import { StoicQuote } from '@/types';
+import { STOIC_QUOTES } from '@/data/quotes';
 import { PHONE_QUERY } from '@/utils/breakpoints';
 import type { Engine, Projected } from './engine';
 import type { EspressoAudio } from './audio';
 import type { Rect } from './camera';
 import type { Tier } from './types';
-import { CHAPTERS, DURATION, SHOT_RATE, chapterIndexAt, clamp01, sample } from './timeline';
-import { COPY, UI } from './copy';
+import { CHAPTERS, DURATION, chapterIndexAt, clamp01, lerp } from './timeline';
+import { BOOK, judge, shotOf, type Grind, type Run, type Verdict } from './run';
+import { createPerformer, type Moment } from './perform';
+import { HandsOn, type HandsOnHandle } from './HandsOn';
+import { COPY, HANDS, UI } from './copy';
 import type { Callout } from './copy';
 import styles from './EspressoFilm.module.css';
 
@@ -25,7 +29,7 @@ interface EspressoFilmProps {
   onFail: () => void;
 }
 
-const QUOTE_AT = 89.5;
+const QUOTE_AT = 99.5;
 /** After the last chapter the steam keeps drifting for a while, then the loop rests. */
 const AFTERGLOW = 60;
 
@@ -46,11 +50,17 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
   const lineRefs = useRef<(SVGGElement | null)[]>([]);
   const figRefs = useRef<Record<string, HTMLElement | null>>({});
   const curveDot = useRef<SVGCircleElement>(null);
-  const curveDone = useRef<SVGRectElement>(null);
+  const curveLine = useRef<SVGPolylineElement>(null);
+  const curveBook = useRef<SVGPolylineElement>(null);
+  const curveEnd = useRef<SVGTextElement>(null);
 
   const engine = useRef<Engine | null>(null);
   const audio = useRef<EspressoAudio | null>(null);
   const playhead = useRef(0);
+  /** What the visitor has done so far, and whose turn it is. */
+  const [performer] = useState(createPerformer);
+  const handsRef = useRef<HandsOnHandle>(null);
+  const momentRef = useRef<Moment | null>(null);
   const playingRef = useRef(false);
   const mutedRef = useRef(false);
   const dirty = useRef(true);
@@ -69,6 +79,11 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
   const [chapter, setChapter] = useState(0);
   const [ending, setEnding] = useState(false);
   const [dip, setDip] = useState(false);
+  const [moment, setMoment] = useState<Moment | null>(null);
+  const [short, setShort] = useState(false);
+  const [choice, setChoice] = useState<{ grind: Grind; stirred: boolean }>({ grind: 'right', stirred: true });
+  /** Set once their own shot is done. Null when they only watched. */
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
 
   const setPlay = useCallback((on: boolean) => {
     playingRef.current = on;
@@ -93,14 +108,29 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
     if (phone && W < H) free = { x: 0, y: 60, w: W, h: Math.max(160, c.top - 68) };
     else if (phone) free = { x: c.right, y: 8, w: W - c.right, h: b.top - 12 };
     else free = { x: c.right, y: 40, w: W - c.right, h: b.top - 56 };
-    e.resize(W, H, Math.min(window.devicePixelRatio, sharpness.current), free);
-    freeRect.current = free;
+    for (const [k, v] of [['--fx', free.x], ['--fy', free.y], ['--fw', free.w], ['--fh', free.h]] as const) hud.style.setProperty(k, `${v}px`);
+    // The gauge and the prompt take their own strip, and the subject moves over for them.
+    if (momentRef.current) {
+      const strip = phone ? 84 : 92 * parseFloat(hud.style.getPropertyValue('--u'));
+      free = { ...free, w: free.w - strip, h: free.h - (phone ? 52 : 40) };
+    }
+    size.current = { W, H };
+    freeGoal.current = free;
+    if (!settled.current) {
+      freeRect.current = free;
+      settled.current = true;
+    }
+    e.resize(W, H, Math.min(window.devicePixelRatio, sharpness.current), freeRect.current);
     clearTop.current = (cornerRef.current?.getBoundingClientRect().bottom ?? 56) + 8;
     dirty.current = true;
   }, []);
   /** Pixel ratio cap. Drops a step at a time on machines that can't keep up. */
   const sharpness = useRef(2);
   const freeRect = useRef<Rect>({ x: 0, y: 0, w: 1, h: 1 });
+  const freeGoal = useRef<Rect>({ x: 0, y: 0, w: 1, h: 1 });
+  const size = useRef({ W: 1, H: 1 });
+  /** The first layout, and any on a still, lands at once. Later ones glide. */
+  const settled = useRef(false);
   /** Where each label settled: its side is picked once, and it drifts after its point instead of chasing it. */
   const labels = useRef<({ key: string; right: boolean; x: number; y: number } | null)[]>([null, null]);
   const labelClock = useRef(0);
@@ -124,17 +154,23 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
     if (fig.sec) fig.sec.textContent = f.shotSec.toFixed(1);
     if (fig.gram) fig.gram.textContent = f.yieldG.toFixed(1);
     if (curveDot.current) {
-      const [x, y] = curvePoint(f.shotSec, f.bar);
-      curveDot.current.setAttribute('cx', String(x));
-      curveDot.current.setAttribute('cy', String(y));
-      curveDone.current?.setAttribute('width', String(x));
+      const run = performer.run;
+      // A slow shot runs off the end of the chart, so the chart makes room.
+      const span = Math.max(SHOT_END, f.shotSec, run.live === null ? Math.min(90, run.stopSec) : 0);
+      const [x, y] = curvePoint(f.shotSec, f.bar, span);
+      curveDot.current.setAttribute('cx', x.toFixed(1));
+      curveDot.current.setAttribute('cy', y.toFixed(1));
+      curveLine.current?.setAttribute('points', trace(run, f.shotSec, span));
+      curveBook.current?.setAttribute('points', trace(BOOK, SHOT_END - 0.05, span));
+      if (curveEnd.current) curveEnd.current.textContent = `${Math.round(span)} s`;
     }
+    handsRef.current?.paint(f);
 
     // Callouts: at most two, one on a narrow screen.
     const free = freeRect.current;
     const list = COPY[f.chapter]?.callouts ?? [];
     const max = free.w < 520 ? 1 : 2;
-    const live = list.filter((c) => t >= c.from && t <= c.to).sort((a, b) => b.priority - a.priority).slice(0, max);
+    const live = list.filter((c) => t >= c.from && t <= c.to && (!c.when || c.when(f)) && !(momentRef.current === 'stop' && c.anchor === 'shotDisplay')).sort((a, b) => b.priority - a.priority).slice(0, max);
     const dt = t - labelClock.current;
     labelClock.current = t;
     const ease = playingRef.current && dt > 0 && dt < 0.2 ? 1 - Math.exp(-dt * 1.6) : 1;
@@ -183,9 +219,10 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
       dot.setAttribute('cx', String(p.x));
       dot.setAttribute('cy', String(p.y));
     }
-  }, []);
+  }, [performer]);
   const projected = useRef<Projected>({ x: 0, y: 0, visible: false });
   const reducedRef = useRef(reduced);
+  const judged = useRef(false);
 
   /* ---- Boot ---- */
   useEffect(() => {
@@ -212,7 +249,11 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
           slow = 1 / 60;
           layout();
         }
-        playhead.current += dt;
+        const before = playhead.current;
+        const t = performer.advance(before, dt);
+        playhead.current = t;
+        // The tamp bottoms out under their finger.
+        if (before < 43.4 && t >= 43.4 && momentRef.current === 'tamp') navigator.vibrate?.(22);
         if (playhead.current > DURATION + AFTERGLOW) setPlay(false);
       }
       // Let go and the camera eases back to its shot.
@@ -224,17 +265,35 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
         o.el += (goal.el - o.el) * k;
         dirty.current = true;
       }
+      const from = freeRect.current;
+      const to = freeGoal.current;
+      if (Math.abs(from.w - to.w) + Math.abs(from.h - to.h) + Math.abs(from.x - to.x) + Math.abs(from.y - to.y) > 0.5) {
+        const g = playingRef.current ? 1 - Math.exp(-dt * 7) : 1;
+        freeRect.current = { x: lerp(from.x, to.x, g), y: lerp(from.y, to.y, g), w: lerp(from.w, to.w, g), h: lerp(from.h, to.h, g) };
+        e.resize(size.current.W, size.current.H, Math.min(window.devicePixelRatio, sharpness.current), freeRect.current);
+        dirty.current = true;
+      }
       if (!playingRef.current && !dirty.current) {
         snd?.sync(e.frame, false);
         return;
       }
       dirty.current = false;
       const t = playhead.current;
-      e.render(t);
-      snd?.sync(e.frame, playingRef.current && !document.hidden);
+      e.render(t, performer.run);
+      snd?.sync(e.frame, playingRef.current && !document.hidden, performer.performing);
       paintHud(t);
       setChapter(chapterIndexAt(t));
       setEnding(t >= QUOTE_AT);
+      if (momentRef.current !== performer.moment) {
+        momentRef.current = performer.moment;
+        setMoment(performer.moment);
+        setShort(false);
+      }
+      const theirs = t >= CHAPTERS[CHAPTERS.length - 1].start && performer.took;
+      if (theirs !== judged.current) {
+        judged.current = theirs;
+        setVerdict(theirs ? judge(performer.run) : null);
+      }
     };
 
     (async () => {
@@ -271,11 +330,22 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
             engine: made,
             seek: (t: number) => {
               setPlay(false);
+              momentRef.current = null;
               playhead.current = t;
               dirty.current = true;
             },
             time: () => playhead.current,
+            run: (change: Partial<Run>) => {
+              performer.force(change);
+              dirty.current = true;
+            },
             stats: made.stats,
+            performer,
+            go: (t: number) => {
+              performer.seek(t);
+              playhead.current = t;
+              setPlay(true);
+            },
           };
           (window as unknown as { __espresso: typeof api }).__espresso = api;
         }
@@ -311,7 +381,7 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
       engine.current = null;
       made?.dispose();
     };
-  }, [layout, paintHud, setPlay]);
+  }, [layout, paintHud, performer, setPlay]);
 
   // The caption card changes height with each chapter, and the film refits around it.
   useEffect(() => {
@@ -331,11 +401,23 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
     if (ready) mainButton.current?.focus({ preventScroll: true });
   }, [ready]);
 
+  useEffect(layout, [layout, moment]);
+
+  // At the paddle, Space and Enter should stop the shot, not pause the film.
+  useEffect(() => {
+    if (moment !== 'stop') return;
+    const back = mainButton.current;
+    handsRef.current?.focusStop();
+    return () => back?.focus({ preventScroll: true });
+  }, [moment]);
+
   /* ---- Transport ---- */
   const seek = useCallback((t: number) => {
     playhead.current = Math.max(0, Math.min(DURATION, t));
+    performer.seek(playhead.current);
+    setChoice({ grind: performer.run.grind, stirred: performer.run.stirred });
     dirty.current = true;
-  }, []);
+  }, [performer]);
 
   const goTo = useCallback(
     (i: number) => {
@@ -374,6 +456,8 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
 
   const replay = () => {
     onReplay?.();
+    performer.restart(true);
+    setChoice({ grind: 'right', stirred: true });
     wakeAudio();
     // This button is about to unmount: keep the keyboard inside the film.
     mainButton.current?.focus({ preventScroll: true });
@@ -393,8 +477,23 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target as HTMLElement;
-      const slider = el.getAttribute?.('role') === 'slider';
-      if (e.key === ' ' && el.tagName !== 'BUTTON' && !reducedRef.current) {
+      const slider = el === scrubRef.current;
+      const turn = performer.moment;
+      if (turn && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        e.preventDefault();
+        setPlay(true);
+        wakeAudio();
+        if (turn === 'tamp') {
+          if (e.key === 'ArrowDown') performer.press((performer.run.press ?? 0) / 15 + (e.repeat ? 0.05 : 0.12));
+        } else if (!e.repeat) {
+          const at = performer.lever;
+          performer.paddle(e.key === 'ArrowUp' ? (at < 3 ? 3 : 9) : at > 3 ? 3 : 0);
+          performer.release();
+        }
+      } else if (e.key === ' ' && turn === 'stop' && el.tagName !== 'BUTTON') {
+        e.preventDefault();
+        performer.stop();
+      } else if (e.key === ' ' && el.tagName !== 'BUTTON' && !reducedRef.current) {
         e.preventDefault();
         toggle();
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -405,9 +504,16 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
         else prev();
       }
     };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown' && performer.moment === 'tamp') setShort(performer.release());
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [next, onClose, prev, seek, toggle]);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [next, onClose, performer, prev, seek, setPlay, toggle]);
 
   /* ---- Scrubbing ---- */
   const scrubTo = (clientX: number) => {
@@ -441,6 +547,33 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
     },
   };
 
+  /* ---- Their turn: the same drag works on the gauge and anywhere on the scene ---- */
+  const pull = useRef<{ id: number; y: number; from: number } | null>(null);
+  const pullProps = {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (pull.current || !performer.moment) return;
+      wakeAudio();
+      setPlay(true);
+      e.currentTarget.setPointerCapture(e.pointerId);
+      pull.current = { id: e.pointerId, y: e.clientY, from: performer.moment === 'tamp' ? 0 : performer.lever };
+      performer.hold();
+      setShort(false);
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      const d = pull.current;
+      if (!d || d.id !== e.pointerId) return;
+      // A comfortable thumb's travel, whatever the screen.
+      const span = Math.max(130, Math.min(260, freeRect.current.h * 0.34));
+      const k = (e.clientY - d.y) / span;
+      if (performer.moment === 'tamp') performer.press(k);
+      else performer.paddle(Math.max(0, Math.min(9, d.from - k * 9)));
+    },
+    onLostPointerCapture: () => {
+      pull.current = null;
+      setShort(performer.release());
+    },
+  };
+
   /* ---- Drag the scene to look around ---- */
   const lookProps = {
     onPointerDown: (e: React.PointerEvent) => {
@@ -465,6 +598,26 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
     },
   };
 
+  // What a drag on the scene means is settled when the finger lands: pushing the
+  // paddle past 5 bar ends that turn, and the rest of the same drag still counts.
+  const sceneProps = {
+    onPointerDown: (e: React.PointerEvent) => (performer.moment && performer.moment !== 'stop' ? pullProps : lookProps).onPointerDown(e),
+    onPointerMove: (e: React.PointerEvent) => (pull.current ? pullProps : lookProps).onPointerMove(e),
+    onLostPointerCapture: () => (pull.current ? pullProps : lookProps).onLostPointerCapture(),
+  };
+  const said = verdict ? STOIC_QUOTES.find((q) => q.text === verdict.quote) ?? quote : quote;
+  const pickGrind = (g: Grind) => {
+    performer.grind(g);
+    setChoice((c) => ({ ...c, grind: g }));
+    dirty.current = true;
+  };
+  const skipStir = () => {
+    seek(CHAPTERS.find((c) => c.id === 'level')!.start);
+    performer.skipStir();
+    setChoice((c) => ({ ...c, stirred: false }));
+    mainButton.current?.focus({ preventScroll: true });
+  };
+
   const id = CHAPTERS[chapter].id;
   const copy = COPY[id];
   const shot = id === 'preinfuse' || id === 'extract';
@@ -475,7 +628,7 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
         {UI.film}
       </h2>
       <p className={styles.srOnly}>{UI.description}</p>
-      <canvas ref={canvasRef} className={`${styles.canvas} ${dip ? styles.dip : ''}`} aria-hidden="true" {...lookProps} />
+      <canvas ref={canvasRef} className={`${styles.canvas} ${dip ? styles.dip : ''}`} aria-hidden="true" {...sceneProps} />
 
       <HomeMark pinned onClick={onClose} className={styles.mark} />
 
@@ -515,15 +668,31 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
         </div>
         {ready && !reduced && id === CHAPTERS[0].id && <div className={styles.hint}>{UI.dragHint}</div>}
 
-        <div className={`${styles.card} ${ending ? styles.ending : ''}`} ref={cardRef} aria-live="polite" style={{ visibility: ready ? 'visible' : 'hidden' }}>
+        <div className={`${styles.card} ${ending ? styles.ending : ''} ${verdict ? styles.judged : ''}`} ref={cardRef} aria-live="polite" style={{ visibility: ready ? 'visible' : 'hidden' }}>
           <div key={id} className={styles.beat}>
-            <h3 className={styles.title}>{copy.title}</h3>
-            <p className={styles.body}>{copy.body}</p>
-            {id === 'served' && <Ratio />}
+            <h3 className={styles.title}>{verdict?.title ?? copy.title}</h3>
+            <p className={styles.body}>{verdict?.line ?? copy.body}</p>
+            {id === 'served' && (verdict ? <Result v={verdict} /> : <Ratio />)}
+            {id === 'grind' && !reduced && (
+              <div className={styles.choices} role="radiogroup" aria-label={HANDS.grindLabel}>
+                {(['coarse', 'right', 'fine'] as const).map((g) => (
+                  <button key={g} type="button" role="radio" aria-checked={choice.grind === g} className={styles.choice} onClick={() => pickGrind(g)}>
+                    {HANDS.grinds[g]}
+                  </button>
+                ))}
+              </div>
+            )}
+            {id === 'stir' && !reduced && (
+              <div className={styles.choices}>
+                <button type="button" className={styles.choice} onClick={skipStir}>
+                  {HANDS.skip}
+                </button>
+              </div>
+            )}
           </div>
           {shot && (
             <div className={styles.beat} aria-hidden="true">
-              <PressureCurve dot={curveDot} done={curveDone} />
+              <PressureCurve dot={curveDot} line={curveLine} book={curveBook} end={curveEnd} />
               <div className={styles.figures}>
                 {(['bar', 'sec', 'gram'] as const).map((k) => (
                   <div className={styles.figure} key={k}>
@@ -534,13 +703,13 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
               </div>
             </div>
           )}
-          {ending && quote && (
+          {ending && said && (
             <blockquote className={styles.quote}>
-              <p>&ldquo;{quote.text}&rdquo;</p>
-              <cite>{quote.author}</cite>
+              <p>&ldquo;{said.text}&rdquo;</p>
+              <cite>{said.author}</cite>
               <div className={styles.actions}>
                 <button type="button" className={`${styles.action} ${styles.primary}`} onClick={replay}>
-                  {UI.replay}
+                  {verdict || reduced ? UI.replay : HANDS.own}
                 </button>
                 <button type="button" className={styles.action} onClick={onClose}>
                   {UI.back}
@@ -549,6 +718,21 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
             </blockquote>
           )}
         </div>
+
+        {moment && (
+          <HandsOn
+            ref={handsRef}
+            moment={moment}
+            short={short}
+            performer={performer}
+            drag={pullProps}
+            onStop={() => performer.stop()}
+            onWatch={() => {
+              performer.watch();
+              setPlay(true);
+            }}
+          />
+        )}
 
         <div className={styles.controls} ref={controlsRef} style={{ visibility: ready ? 'visible' : 'hidden' }}>
           <button type="button" className={styles.round} onClick={prev} aria-label={UI.prev}>
@@ -600,40 +784,68 @@ function wakeAudio() {
 
 const CW = 280;
 const CH = 74;
-const SHOT_END = 7 + 14 * SHOT_RATE;
-const curvePoint = (sec: number, bar: number): [number, number] => [(sec / SHOT_END) * CW, CH - (bar / 9.6) * (CH - 8)];
+const SHOT_END = BOOK.stopSec;
+const curvePoint = (sec: number, bar: number, span = SHOT_END): [number, number] => [(sec / span) * CW, CH - (bar / 9.6) * (CH - 8)];
 
-// Traced from the same curve the needle follows, so the chart can't disagree with the gauge.
-const CURVE = (() => {
+/** Traced from the pressure the needle follows, so the chart can't disagree with the gauge. */
+function trace(run: Run, to: number, span: number): string {
+  const shot = shotOf(run);
   const p: string[] = [];
-  for (let t = 63; t <= 84; t += 0.25) {
-    const f = sample(t);
-    const [x, y] = curvePoint(f.shotSec, f.bar);
+  for (let sec = 0; ; sec = Math.min(to, sec + 0.4)) {
+    const [x, y] = curvePoint(sec, shot.at(sec).bar, span);
     p.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+    if (sec >= to) return p.join(' ');
   }
-  return p.join(' ');
-})();
+}
 
-function PressureCurve({ dot, done }: { dot: React.Ref<SVGCircleElement>; done: React.Ref<SVGRectElement> }) {
+interface CurveProps {
+  dot: React.Ref<SVGCircleElement>;
+  line: React.Ref<SVGPolylineElement>;
+  book: React.Ref<SVGPolylineElement>;
+  end: React.Ref<SVGTextElement>;
+}
+
+/** Grey is the recipe, orange is this shot. */
+function PressureCurve({ dot, line, book, end }: CurveProps) {
   const [x3, y3] = curvePoint(2.4, 3);
   const [x9, y9] = curvePoint(14, 9);
   return (
     <svg className={styles.curve} viewBox={`0 -8 ${CW} ${CH + 26}`}>
-      <defs>
-        <clipPath id="espresso-done">
-          <rect ref={done} x="0" y="-10" width="0" height={CH + 12} />
-        </clipPath>
-      </defs>
       <line x1="0" x2={CW} y1={CH} y2={CH} stroke="var(--reel-rule)" />
-      <polyline points={CURVE} fill="none" stroke="rgba(42,37,31,0.22)" strokeWidth="2.5" strokeLinejoin="round" />
-      <polyline points={CURVE} fill="none" stroke="var(--accent-orange)" strokeWidth="3" strokeLinejoin="round" clipPath="url(#espresso-done)" />
+      <polyline ref={book} fill="none" stroke="rgba(42,37,31,0.22)" strokeWidth="2.5" strokeLinejoin="round" />
+      <polyline ref={line} fill="none" stroke="var(--accent-orange)" strokeWidth="3" strokeLinejoin="round" />
       <text x={x3} y={y3 - 8}>3 bar</text>
       <text x={x9} y={y9 + 18}>9 bar</text>
       <text x="0" y={CH + 15}>0 s</text>
-      <text x={curvePoint(7, 0)[0]} y={CH + 15} textAnchor="middle">7</text>
-      <text x={CW} y={CH + 15} textAnchor="end">28 s</text>
+      <text ref={end} x={CW} y={CH + 15} textAnchor="end">28 s</text>
       <circle ref={dot} r="5" cx="0" cy={CH} fill="var(--accent-orange)" stroke="var(--note-paper)" strokeWidth="2" />
     </svg>
+  );
+}
+
+/** Their numbers, and the glass seen from the side: volume lies, weight doesn't. */
+function Result({ v }: { v: Verdict }) {
+  const ml = v.coffeeMl + v.cremaMl;
+  return (
+    <div className={styles.result}>
+      <dl className={styles.facts}>
+        {([[`${v.kg}`, 'kg tamp'], [`${v.sec}`, 'sec'], [v.grams.toFixed(1), 'g out']] as const).map(([n, unit]) => (
+          <div key={unit}>
+            <dt>{unit}</dt>
+            <dd>{n}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className={styles.split} role="img" aria-label={`${v.coffeeMl.toFixed(0)} ml of coffee and ${v.cremaMl.toFixed(0)} ml of crema`}>
+        <div style={{ flexGrow: v.coffeeMl, background: 'var(--accent-coffee)' }} />
+        <div style={{ flexGrow: v.cremaMl, background: '#c98a45' }} />
+      </div>
+      <div className={styles.splitKey} aria-hidden="true">
+        <span>{v.coffeeMl.toFixed(0)} ml coffee</span>
+        <span>{v.cremaMl.toFixed(0)} ml crema</span>
+      </div>
+      <span className={styles.srOnly}>{ml.toFixed(0)} ml in all.</span>
+    </div>
   );
 }
 

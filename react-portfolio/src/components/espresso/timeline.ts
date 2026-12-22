@@ -1,7 +1,12 @@
 import { Vector3 } from 'three';
 import type { FrameState, HandPose, Pose } from './types';
+import { DEG, clamp01, keys, lerp, rotateYXZ, smooth, track } from './curves';
+import { sampleDecant } from './decant';
+import { BOOK, preSecOf, shotOf, type Run } from './run';
 
-export const DURATION = 96;
+export * from './curves';
+
+export const DURATION = 106;
 
 export interface Chapter {
   id: string;
@@ -21,79 +26,14 @@ export const CHAPTERS: Chapter[] = [
   { id: 'lock', start: 53, still: 60.1 },
   { id: 'preinfuse', start: 62, still: 68.5 },
   { id: 'extract', start: 70, still: 82 },
-  { id: 'served', start: 86, still: 96 },
+  { id: 'crema', start: 86, still: 89.6 },
+  { id: 'served', start: 96, still: 106 },
 ];
 
 export function chapterIndexAt(t: number): number {
   let i = 0;
   while (i < CHAPTERS.length - 1 && t >= CHAPTERS[i + 1].start) i++;
   return i;
-}
-
-/* ---- Curves ---------------------------------------------------------------- */
-
-export type Curve = (t: number) => number;
-
-export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
-export const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-export const smooth = (x: number) => {
-  const k = clamp01(x);
-  return k * k * k * (k * (k * 6 - 15) + 10);
-};
-
-/**
- * Monotone cubic through [t, value] keys (Fritsch-Carlson). Unlike a plain
- * spline it never overshoots, so a prop that is set down stays set down.
- */
-export function keys(k: [number, number][]): Curve {
-  const n = k.length;
-  const m = new Array<number>(n).fill(0);
-  const d: number[] = [];
-  for (let i = 0; i < n - 1; i++) d.push((k[i + 1][1] - k[i][1]) / (k[i + 1][0] - k[i][0]));
-  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
-  for (let i = 0; i < n - 1; i++) {
-    if (d[i] === 0) {
-      m[i] = m[i + 1] = 0;
-      continue;
-    }
-    const a = m[i] / d[i];
-    const b = m[i + 1] / d[i];
-    const s = a * a + b * b;
-    if (s > 9) {
-      const f = 3 / Math.sqrt(s);
-      m[i] = f * a * d[i];
-      m[i + 1] = f * b * d[i];
-    }
-  }
-  return (t) => {
-    if (t <= k[0][0]) return k[0][1];
-    if (t >= k[n - 1][0]) return k[n - 1][1];
-    let i = 0;
-    while (t >= k[i + 1][0]) i++;
-    const h = k[i + 1][0] - k[i][0];
-    const x = (t - k[i][0]) / h;
-    const x2 = x * x;
-    const x3 = x2 * x;
-    return (
-      (2 * x3 - 3 * x2 + 1) * k[i][1] +
-      (x3 - 2 * x2 + x) * h * m[i] +
-      (-2 * x3 + 3 * x2) * k[i + 1][1] +
-      (x3 - x2) * h * m[i + 1]
-    );
-  };
-}
-
-const DEG = Math.PI / 180;
-type PoseKey = [t: number, x: number, y: number, z: number, yaw?: number, pitch?: number, roll?: number];
-
-function track(rows: PoseKey[]) {
-  const c = [1, 2, 3, 4, 5, 6].map((j) => keys(rows.map((r) => [r[0], r[j] ?? 0])));
-  return (t: number, out: Pose) => {
-    out.pos.set(c[0](t), c[1](t), c[2](t));
-    out.yaw = c[3](t) * DEG;
-    out.pitch = c[4](t) * DEG;
-    out.roll = c[5](t) * DEG;
-  };
 }
 
 /* ---- Tracks (world space, cm and degrees) ---------------------------------- */
@@ -183,15 +123,6 @@ const screenTrack = track([
   [51.3, 0, 7 + FLOOR + 1.35, 0],
 ]);
 
-const cupTrack = track([
-  [60.4, 57, 10, 4],
-  [60.8, 51, 12.6, 3],
-  [61.4, 44, 11.8, 0],
-  [86.4, 44, 11.8, 0],
-  [87.2, 44, 14, 15],
-  [88.4, 36, 1, 26],
-]);
-
 /* ---- Shared scalars --------------------------------------------------------- */
 
 const beansG = keys([[6.9, 0], [7, 0.1], [7.6, 0.13], [8, 0.5], [9, 5], [10, 11], [11, 16.6], [11.6, 18]]);
@@ -206,23 +137,23 @@ const clump = keys([[27.2, 1], [29, 0.6], [31, 0.2], [32.4, 0]]);
 const level = keys([[32.6, 0.6], [35.1, 0.6], [37.3, 1]]);
 const polish = keys([[43.4, 0], [44.4, 0.3], [45.6, 1]]);
 const forceKg = keys([[41.4, 0], [42.2, 8], [43, 15], [44.4, 15], [44.8, 2], [45.6, 1], [45.7, 0]]);
-const paddle = keys([[62.6, 0], [63, 0.5], [70, 0.5], [70.3, 1], [83.8, 1], [84, 0]]);
-const bar = keys([[63, 0], [63.6, 1.4], [64.5, 3], [70, 3], [72, 9], [84, 9], [84.4, 2], [85, 0]]);
-const headspace = keys([[63.2, 0], [64, 1], [84.4, 1], [85.5, 0]]);
-const wetFront = keys([[64, 0], [67, 0.45], [69.5, 0.85], [70.8, 1]]);
-const flow = keys([[70.8, 0], [72, 1.1], [74, 1.6], [77, 2], [84, 2.1], [84.3, 0.6], [85.5, 0]]);
-const yieldG = keys([[70.8, 0], [72, 1], [74, 5], [77, 13.5], [80, 22.8], [84, 35.2], [85.5, 36]]);
-const blond = keys([[76, 0], [84, 1]]);
-const crema = keys([[71.5, 0], [74, 0.35], [80, 0.85], [85, 1], [96, 0.92]]);
 const cut = keys([[65.3, 0], [66.1, 1], [84.6, 1], [85.4, 0]]);
 const grindCut = keys([[16.7, 0], [17.4, 1], [23.2, 1], [23.8, 0]]);
 
-// Shot clock: pre-infusion plays in real time, the extraction at 1.5x.
+/* ---- The shot clock ---------------------------------------------------------------
+ * The film spends seconds 63 to 70 on pre-infusion and 70 to 84 on the pour,
+ * however long either really took. By the book that is real time, then 1.5x.
+ */
+export const SHOT = { start: 63, push: 70, stop: 84, end: 85.6 };
 export const SHOT_RATE = 1.5;
-function shotSec(t: number): number {
-  if (t < 63) return 0;
-  if (t < 70) return t - 63;
-  return 7 + (Math.min(t, 84) - 70) * SHOT_RATE;
+
+export function shotSecAt(t: number, run: Run): number {
+  if (run.live !== null) return run.live;
+  const pre = Math.min(preSecOf(run), run.stopSec);
+  if (t < SHOT.start) return 0;
+  if (t < SHOT.push) return ((t - SHOT.start) / (SHOT.push - SHOT.start)) * pre;
+  if (t < SHOT.stop) return lerp(pre, run.stopSec, (t - SHOT.push) / (SHOT.stop - SHOT.push));
+  return run.stopSec + (t - SHOT.stop);
 }
 
 // Burr angle is the integral of burr speed, tabulated once so any t can be sought.
@@ -260,16 +191,18 @@ export function createFrame(reduced = false): FrameState {
   return {
     t: 0, chapter: 'bean', reduced,
     heroBean: pose(), portafilter: pose(), doseCup: pose(), wdt: pose(), leveller: pose(),
-    tamper: pose(), puckScreen: pose(), cup: pose(),
+    tamper: pose(), puckScreen: pose(), beaker: pose(), cup: pose(),
     hand: { pose: 'pinch', presence: 0 },
     beansG: 0, ground: 0, basketG: 0, burrAngle: 0, burrSpeed: 0,
     bed: { height: 0, mound: 0, clump: 1, level: 0, compress: 0, polish: 0, wetFront: 0 },
     forceKg: 0, paddle: 0, bar: 0, headspace: 0, shotSec: 0, flow: 0, yieldG: 0, blond: 0, crema: 0,
+    pourT: 0, channel: 0, jet: 0, coffeeMl: 0, cremaMl: 0, grind: 'right', stirred: true,
+    decant: 0, swirl: 0,
     cut: 0, grindCut: 0,
   };
 }
 
-export function sampleInto(f: FrameState, t: number): FrameState {
+export function sampleInto(f: FrameState, t: number, run: Run = BOOK): FrameState {
   f.t = t;
   f.chapter = CHAPTERS[chapterIndexAt(t)].id;
 
@@ -284,7 +217,7 @@ export function sampleInto(f: FrameState, t: number): FrameState {
   doseCupTrack(t, f.doseCup);
   levellerTrack(t, f.leveller);
   f.leveller.yaw = levellerYaw(t) * DEG;
-  cupTrack(t, f.cup);
+  sampleDecant(t, f);
 
   f.beansG = beansG(t);
   f.ground = ground(t);
@@ -295,12 +228,11 @@ export function sampleInto(f: FrameState, t: number): FrameState {
   const b = f.bed;
   b.height = t < 24 ? (2.43 * f.basketG) / 18 : bedLate(t);
   b.mound = t < 24 ? (1.2 * f.basketG) / 18 : moundLate(t);
-  b.clump = clump(t);
+  b.clump = run.stirred ? clump(t) : 1;
   b.level = level(t);
   b.compress = t < 41.4 ? 0 : t < 43.4 ? clamp01((2 - b.height) / 0.65) : 1;
   b.polish = polish(t);
-  b.wetFront = wetFront(t);
-  f.forceKg = forceKg(t);
+  f.forceKg = run.press ?? (forceKg(t) * run.tampKg) / 15;
 
   // WDT: a small circle whose radius breathes, so the needles cross the whole bed.
   wdtTrack(t, f.wdt);
@@ -339,36 +271,38 @@ export function sampleInto(f: FrameState, t: number): FrameState {
     f.hand.presence = smooth((t - h.from) / 0.5) * smooth((h.to - t) / 0.5);
   }
 
-  f.paddle = paddle(t);
-  f.bar = bar(t);
-  f.headspace = headspace(t);
-  f.shotSec = shotSec(t);
-  f.flow = flow(t);
-  f.yieldG = yieldG(t);
-  f.blond = blond(t);
-  f.crema = crema(t);
+  const shot = shotOf(run);
+  const sec = shotSecAt(t, run);
+  const now = shot.at(sec);
+  const since = sec - run.stopSec;
+  f.grind = run.grind;
+  f.stirred = run.stirred;
+  f.shotSec = Math.min(sec, run.stopSec);
+  f.bar = now.bar;
+  f.paddle = t < 62.6 || since >= 0 ? 0 : paddleAt(run, sec);
+  f.headspace = clamp01((sec - 0.2) / 0.8) * (1 - smooth((since - 0.4) / 1.1));
+  b.wetFront = now.wet;
+  f.flow = now.flow;
+  f.yieldG = now.g;
+  f.blond = clamp01(now.blond);
+  f.channel = now.channel;
+  f.jet = now.jet;
+  f.cremaMl = now.cremaMl;
+  f.coffeeMl = now.coffeeMl;
+  f.crema = smooth(now.g / 26) * (run.grind === 'coarse' ? 0.7 : 1);
+  // The pour's own choreography: first drops at 70.8, the pump stopping at 84.
+  f.pourT = since >= 0 ? SHOT.stop + since : Math.min(SHOT.stop - 0.01, 70.8 + Math.max(-1, sec - shot.first) / SHOT_RATE);
   f.cut = cut(t);
   f.grindCut = grindCut(t);
   return f;
 }
 
-export const sample = (t: number): FrameState => sampleInto(createFrame(), t);
-
-/** Same convention as Object3D with rotation.order = 'YXZ'. */
-export function rotateYXZ(v: Vector3, yaw: number, pitch: number, roll: number): Vector3 {
-  const cz = Math.cos(roll), sz = Math.sin(roll);
-  let x = v.x * cz - v.y * sz;
-  const y1 = v.x * sz + v.y * cz;
-  const cx = Math.cos(pitch), sx = Math.sin(pitch);
-  const y = y1 * cx - v.z * sx;
-  const z1 = y1 * sx + v.z * cx;
-  const cy = Math.cos(yaw), sy = Math.sin(yaw);
-  const z = -x * sy + z1 * cy;
-  x = x * cy + z1 * sy;
-  return v.set(x, y, z);
+/** Lever position, 0 to 1, from the pressure it is asking for: half way is 3 bar. */
+function paddleAt(run: Run, sec: number): number {
+  let bar = 0;
+  for (const [s, want] of run.paddle) if (s <= sec) bar = want;
+  return bar <= 3 ? bar / 6 : 0.5 + (bar - 3) / 12;
 }
 
-export function applyPose(o: { position: Vector3; rotation: { set(x: number, y: number, z: number, order?: 'YXZ'): unknown } }, p: Pose) {
-  o.position.copy(p.pos);
-  o.rotation.set(p.pitch, p.yaw, p.roll, 'YXZ');
-}
+export const sample = (t: number, run?: Run): FrameState => sampleInto(createFrame(), t, run);
+

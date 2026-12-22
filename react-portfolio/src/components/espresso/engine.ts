@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { FrameState, Part, PartContext, PartFactory, Tier } from './types';
 import { createFrame, lerp, sample, sampleInto } from './timeline';
+import { BOOK, type Run } from './run';
 import { createDirector, type Rect } from './camera';
 import { createMaterials } from './materials';
 import { createEnvironment, createSet } from './set';
@@ -14,6 +15,7 @@ import { createHands } from './parts/hands';
 import { createMachine } from './parts/machine';
 import { createGauge } from './parts/gauge';
 import { createShot } from './parts/shot';
+import { createRuin } from './parts/ruin';
 
 const PARTS: Record<string, PartFactory> = {
   beans: createBeans,
@@ -25,6 +27,7 @@ const PARTS: Record<string, PartFactory> = {
   machine: createMachine,
   gauge: createGauge,
   shot: createShot,
+  ruin: createRuin,
 };
 
 export interface EngineOptions {
@@ -106,8 +109,8 @@ export async function createEngine({ canvas, tier, reduced = false, onProgress, 
   let free: Rect = { x: 0, y: 0, w: 1, h: 1 };
   const v = new THREE.Vector3();
 
-  const apply = (t: number) => {
-    sampleInto(frame, t);
+  const apply = (t: number, run: Run) => {
+    sampleInto(frame, t, run);
     // Parked far away at 0, so nothing is clipped until a cut begins.
     kit.planes.espresso.constant = frame.cut > 0 ? -(44 + lerp(-5, 0, frame.cut)) : 1e4;
     kit.planes.grinder.constant = frame.grindCut > 0 ? lerp(5, 0, frame.grindCut) : 1e4;
@@ -132,9 +135,9 @@ export async function createEngine({ canvas, tier, reduced = false, onProgress, 
       renderer.setPixelRatio(ratio);
       renderer.setSize(w, h, false);
     },
-    render(t: number) {
+    render(t: number, run: Run = BOOK) {
       if (disposed) return;
-      apply(t);
+      apply(t, run);
       renderer.render(scene, director.camera);
     },
     /** Screen position of a named anchor, for HTML callouts. */
@@ -159,7 +162,7 @@ export async function createEngine({ canvas, tier, reduced = false, onProgress, 
   };
 
   // Compile every shader up front: a hitch on the first cut would break the spell.
-  apply(0);
+  apply(0, BOOK);
   await renderer.compileAsync(scene, director.camera).catch(() => {});
   onProgress?.(1);
   return api;

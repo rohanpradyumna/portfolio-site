@@ -1,7 +1,7 @@
 import type * as T from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Part, PartContext } from '../types';
-import { FLOOR, applyPose, lerp, smooth } from '../timeline';
+import { FLOOR, RIM_Y, applyPose, lerp, smooth } from '../timeline';
 import { seeded, tileNoise } from '../noise';
 
 /*
@@ -28,8 +28,22 @@ const NEEDLES: [number, number][] = [
   ...Array.from({ length: 3 }, (_, i): [number, number] => [Math.cos(((i + 0.5) / 3) * 6.28319) * 0.2, Math.sin(((i + 0.5) / 3) * 6.28319) * 0.2]),
 ];
 
+/** Where the gap runs through the section, as z by height above the floor. */
+export const GAP_Z = -1.12;
+export const gapZ = (y: number) => GAP_Z + 0.15 * Math.sin(y * 3.3 + 0.5) + 0.06 * Math.sin(y * 8.1 + 2) + 0.025 * Math.sin(y * 17 + 1);
+/** How far the rest of the bed trails the gap, by distance from it. Mirrored in the section shader. */
+const behind = (away: number) => 0.25 + 1.05 * smooth((away - 0.25) / 2.75);
+
+/** Grain size, lumpiness and tooth of each grind, relative to the right one. */
+const GRINDS = {
+  coarse: { size: 2.5, granule: 2.1, lump: 0.4, clump: 0.42, tooth: 1.7 },
+  right: { size: 1, granule: 1, lump: 1, clump: 1, tooth: 1 },
+  fine: { size: 0.5, granule: 0.5, lump: 1.25, clump: 1.4, tooth: 0.6 },
+};
+
 const BED_GLSL = /* glsl */ `
   uniform sampler2D uLumpT, uRakeT;
+  uniform float uStir, uRaw, uLump, uCeil, uGr, uTooth;
   uniform float uT, uHeight, uMound, uClump, uLevel, uCompress, uPolish, uWet, uG, uFlow, uBlond, uCut;
   const float BR = ${R.toFixed(3)};
 
@@ -46,7 +60,7 @@ const BED_GLSL = /* glsl */ `
   /** How lumpy the bed still is here: needles break clumps where they pass. */
   float clumpAt(float tSwept) {
     float here = 1. - smoothstep(tSwept - .1, tSwept + .45, uT);
-    return max(here * smoothstep(0., .12, uClump), .3 * uClump);
+    return mix(uRaw, max(here * smoothstep(0., .12, uClump), .3 * uClump), uStir);
   }
   float bedH(vec2 p) {
     float q = min(dot(p, p) / (BR * BR), 1.);
@@ -55,11 +69,12 @@ const BED_GLSL = /* glsl */ `
     float h = uHeight + uMound * dome - early * .3 * sqrt(q);
     float thick = smoothstep(0., .9, uHeight + uMound);
     vec2 rk = rakeAt(p);
-    h += (lumpAt(p) - .42) * .66 * clumpAt(rk.y) * thick;
+    h += (lumpAt(p) - .42) * .66 * clumpAt(rk.y) * thick * uLump;
     float uneven = clamp((1. - uLevel) / .4, 0., 1.);
     h += (texture2D(uLumpT, p / ${DOM.toFixed(1)}).g - .5) * .3 * uneven * thick;
-    h += rk.x * uneven;
-    return h;
+    h += rk.x * uneven * uStir;
+    // Nothing pokes up through whatever is pressing down on it.
+    return min(h, uCeil);
   }
 `;
 
@@ -175,6 +190,46 @@ export function createPuck(ctx: PartContext): Part {
     }
   }
   const lumpT = halfMap(LN, lumpD, true);
+
+  // Hairline cracks a skipped stir leaves in a bed that looks flat. The longest
+  // one crosses the section where the water will find its way down.
+  const CN = 384;
+  const crackD = new Uint8Array(CN * CN);
+  {
+    const cr = seeded('puck-cracks');
+    const line = (x: number, z: number, dir: number, len: number, wide: number, fork: number) => {
+      const step = 0.05, n = Math.round(len / step);
+      let a = dir;
+      for (let s = 0; s < n; s++) {
+        if (s % 4 === 0) a = dir + (cr() - 0.5) * 1.9;
+        x += Math.cos(a) * step;
+        z += Math.sin(a) * step;
+        const k = s / n;
+        const w = wide * Math.pow(1 - k, 0.7) * (0.7 + cr() * 0.5);
+        const cx = ((x + DOM / 2) / DOM) * CN, cz = ((z + DOM / 2) / DOM) * CN;
+        const rad = Math.ceil((w * 2.2 * CN) / DOM) + 1;
+        for (let j = Math.floor(cz) - rad; j <= cz + rad; j++) {
+          for (let i = Math.floor(cx) - rad; i <= cx + rad; i++) {
+            if (i < 0 || j < 0 || i >= CN || j >= CN) continue;
+            const d = (Math.hypot(i - cx, j - cz) * DOM) / CN;
+            const v = 255 * smooth(1.6 - d / w) * (0.35 + 0.65 * Math.min(1, (1 - k) * 2.5));
+            if (v > crackD[j * CN + i]) crackD[j * CN + i] = v;
+          }
+        }
+        if (fork && cr() < 0.035) line(x, z, dir + (cr() < 0.5 ? 0.9 : -0.9), len * 0.4 * (1 - k), w * 0.7, 0);
+      }
+    };
+    line(0, GAP_Z, 0.35, 1.7, 0.042, 1);
+    line(0, GAP_Z, 3.6, 1.5, 0.042, 1);
+    line(-1.5, 1.2, -0.5, 1.4, 0.03, 1);
+    line(1.6, 0.9, 1.9, 0.9, 0.026, 0);
+  }
+  const crackT = keep(new THREE.DataTexture(crackD, CN, CN, THREE.RedFormat));
+  crackT.magFilter = THREE.LinearFilter;
+  crackT.minFilter = THREE.LinearMipmapLinearFilter;
+  crackT.generateMipmaps = true;
+  crackT.anisotropy = 8;
+  crackT.needsUpdate = true;
 
   // The needles' path, tabulated once. Furrows and broken clumps are both read from it.
   const steps = Math.round((RAKE_TO - RAKE_FROM) / RAKE_DT);
@@ -295,10 +350,12 @@ export function createPuck(ctx: PartContext): Part {
   const srgb = (hex: string) => ({ value: new THREE.Color(hex) });
   const U = {
     uLumpT: { value: lumpT }, uRakeT: { value: rakeT }, uGrainT: { value: grainT },
+    uCrackT: { value: crackT }, uCrack: { value: 0 }, uStir: { value: 1 }, uRaw: { value: 1 }, uLump: { value: 1 }, uCeil: { value: 1e3 }, uGr: { value: 1 }, uGranule: { value: 1 }, uTooth: { value: 1 },
+    uFlowT: { value: 0 }, uCh: { value: 0 }, uHole: { value: 0 }, uErode: { value: 0 }, uLag: { value: 1 },
     uT: { value: 0 }, uHeight: { value: 0 }, uMound: { value: 0 }, uClump: { value: 1 }, uLevel: { value: 0 },
     uCompress: { value: 0 }, uPolish: { value: 0 }, uWet: { value: 0 }, uG: { value: 0 }, uFlow: { value: 0 }, uBlond: { value: 0 }, uCut: { value: 0 },
     cLoose: srgb('#574134'), cDeep: srgb('#271b15'), cFleck: srgb('#8a725c'), cPress: srgb('#27160f'),
-    cDry: srgb('#846a56'), cWet: srgb('#23150e'), cAmber: srgb('#6f4c33'), cPale: srgb('#6a4d38'),
+    cDry: srgb('#846a56'), cWet: srgb('#23150e'), cAmber: srgb('#6f4c33'), cPale: srgb('#6a4d38'), cWash: srgb('#c29a6c'),
   };
   // Coffee and water are solid, so their cut face travels with the engine's plane as
   // it slides in. It lives in the locked position, where local x is world x.
@@ -306,7 +363,7 @@ export function createPuck(ctx: PartContext): Part {
     float x = max(mix(-5., 0., uCut), -BR);
     return vec2(x, z * sqrt(max(0., 1. - x * x / (BR * BR))));
   }`;
-  const COLOURS = 'uniform sampler2D uGrainT; uniform vec3 cLoose, cDeep, cFleck, cPress, cDry, cWet, cAmber, cPale;\n';
+  const COLOURS = 'uniform sampler2D uGrainT; uniform vec3 cLoose, cDeep, cFleck, cPress, cDry, cWet, cAmber, cPale, cWash;\n';
 
   type Patch = { vert?: [string, string][]; frag?: [string, string][]; head?: string; fhead?: string };
   const patch = (m: T.Material, p: Patch, key: string) => {
@@ -352,11 +409,12 @@ export function createPuck(ctx: PartContext): Part {
     patch(m, {
       head: 'varying vec2 vP;',
       vert: [['#include <begin_vertex>', 'vec3 transformed = position; vP = position.xz; transformed.y = position.y < -.5 ? 0. : bedH(position.xz);']],
-      fhead: 'varying vec2 vP; uniform mat3 normalMatrix; vec4 gA; vec4 gB; float bLump; vec2 bRake; float bEdge;',
+      fhead: `varying vec2 vP; uniform mat3 normalMatrix; uniform sampler2D uCrackT; uniform float uCrack; vec4 gA; vec4 gB; float bLump; vec2 bRake; float bEdge;
+        float crackAt(vec2 p) { return uCrack > 0. ? uCrack * texture2D(uCrackT, p / ${DOM.toFixed(1)} + .5).r : 0.; }`,
       frag: [
         ['#include <map_fragment>', /* glsl */ `
-          gA = texture2D(uGrainT, vP / 2.);
-          gB = texture2D(uGrainT, mat2(.8, .6, -.6, .8) * vP / 3.7 + .31);
+          gA = texture2D(uGrainT, vP * uGr / 2.);
+          gB = texture2D(uGrainT, mat2(.8, .6, -.6, .8) * vP * uGr / 3.7 + .31);
           bLump = lumpAt(vP);
           bRake = rakeAt(vP);
           float cl = clumpAt(bRake.y);
@@ -367,11 +425,14 @@ export function createPuck(ctx: PartContext): Part {
           // Shade gathers between grains, under lumps and along the furrows.
           loose *= mix(.5, 1.08, smoothstep(.0, .75, gA.b * .55 + gB.b * .45));
           loose *= mix(1., mix(.5, 1.12, smoothstep(.12, .7, bLump)), cl);
-          loose *= clamp(1. + bRake.x * 2.4 * clamp((1. - uLevel) / .4, 0., 1.), .5, 1.18);
+          loose *= clamp(1. + bRake.x * 2.4 * clamp((1. - uLevel) / .4, 0., 1.) * uStir, .5, 1.18);
           loose = mix(loose, cFleck, step(.97, gA.a) * .5 * gA.b);
           vec3 press = cPress * (.72 + .5 * tone) * mix(mix(.78, .92, uPolish), 1.05, gA.b);
           press = mix(press, cFleck, step(.988, gA.a) * .14 * gA.b);
           vec3 bed = mix(loose, press, smoothstep(0., .8, uCompress));
+          // Lumps pressed flat are still there: denser, darker patches with seams between them.
+          bed *= mix(mix(.74, 1.16, smoothstep(.62, .2, bLump)), 1., max(uStir, 1. - uCrack));
+          bed *= 1. - .8 * crackAt(vP);
           bed = mix(bed, cWet * (.8 + .4 * tone), smoothstep(0., .06, uWet));
           bed *= mix(.42, 1., bEdge);
           diffuseColor.rgb = bed;`],
@@ -385,7 +446,8 @@ export function createPuck(ctx: PartContext): Part {
           float e = .035;
           float h0 = bedH(vP);
           vec3 bn = vec3(h0 - bedH(vP + vec2(e, 0.)), e, h0 - bedH(vP + vec2(0., e))) / e;
-          float gk = mix(1.05, mix(.42, .1, uPolish), uCompress);
+          float gk = mix(1.05, mix(.42, .1, uPolish), uCompress) * uTooth;
+          if (uCrack > 0.) bn.xz += vec2(crackAt(vP + vec2(.02, 0.)) - crackAt(vP - vec2(.02, 0.)), crackAt(vP + vec2(0., .02)) - crackAt(vP - vec2(0., .02))) * .9;
           bn.xz -= ((gA.xy - .5) * 1.25 + (gB.xy - .5) * 1.1) * gk;
           // The finishing spin leaves faint concentric marks that catch the light in arcs.
           float br = length(vP);
@@ -431,6 +493,7 @@ export function createPuck(ctx: PartContext): Part {
     g.instanceCount = GRAINS;
     const head = /* glsl */ `
       attribute vec4 sa, sb;
+      uniform float uGranule;
       varying float vTone;
       mat3 spin;
       vec3 gPos; float gSize;
@@ -444,7 +507,7 @@ export function createPuck(ctx: PartContext): Part {
         float cl = clumpAt(rk.y);
         float buried = smoothstep(.55, 1., k) * (1. - smoothstep(16.8, 18., uG));
         gSize = mix(.018, .062, sb.x * sb.x * sb.x) * mix(.62, 1.2, cl) * mix(1., .7, smoothstep(.6, 1., uLevel));
-        gSize *= smoothstep(0., .4, uHeight + uMound) * step(.001, bedH(p)) * (1. - smoothstep(0., .75, uCompress));
+        gSize *= uGranule * smoothstep(0., .4, uHeight + uMound) * step(.001, bedH(p)) * (1. - smoothstep(0., .75, uCompress));
         gPos = vec3(p.x, bedH(p) + gSize * mix(.45, -1.2, buried), p.y);
         vec3 ax = normalize(vec3(sa.w, sb.y, sb.z) - .5);
         float an = sb.w * 6.28319, s = sin(an), co = cos(an), ic = 1. - co;
@@ -554,16 +617,18 @@ export function createPuck(ctx: PartContext): Part {
   const S = new THREE.Vector3();
   const settled = ctx.sample(24).bed;
 
-  const placeClumps = (t: number, height: number, mound: number, clump: number) => {
+  const placeClumps = (t: number, height: number, mound: number, clump: number, stirred: boolean, size: number, ceil: number) => {
     for (let i = 0; i < NC; i++) {
       const c = clumpList[i];
       const age = t - c.t;
-      const gone = smooth((t - c.tb) / 0.5);
-      let s = c.s * smooth((age + 0.16) / 0.1) * (1 - gone) * Math.min(1, clump * 6);
+      const gone = stirred ? smooth((t - c.tb) / 0.5) : 0;
+      let s = c.s * size * smooth((age + 0.16) / 0.1) * (1 - gone) * Math.min(1, clump * 6);
       const now = heapAt(height, mound, c.x, c.z);
       let y = t < 24 ? c.y : c.y + now - heapAt(settled.height, settled.mound, c.x, c.z);
       if (y + c.s * 1.5 < now - 0.25) s = 0;
       if (age < 0) y += age * age * 60;
+      // The leveller comes down on the ones no needle broke.
+      if (y + s * 1.2 > ceil) y = ceil - s * 1.2;
       P.set(c.x + c.px * gone * 0.35, y - gone * c.s * 0.6, c.z + c.pz * gone * 0.35);
       S.copy(c.k).multiplyScalar(s);
       M.compose(P, c.q, S);
@@ -583,36 +648,68 @@ export function createPuck(ctx: PartContext): Part {
     patch(m, {
       head: `varying vec3 vS;\n${CUT_AT}`,
       vert: [['#include <begin_vertex>', 'vec2 at = cutAt(position.z); float top = bedH(at); vec3 transformed = vec3(at.x - .001, position.y * top, at.y); vS = vec3(at.y, transformed.y, top);']],
-      fhead: 'varying vec3 vS; vec4 sA; vec4 sB; float sWet; float sFlow;',
+      fhead: `varying vec3 vS; uniform float uFlowT, uCh, uHole, uErode, uLag; vec4 sA; vec4 sB; float sWet; float sFlow; float sGap = 0.; float gx = 0.; float gw = 1.;
+        float gapZ(float y) { return ${GAP_Z.toFixed(3)} + .15 * sin(y * 3.3 + .5) + .06 * sin(y * 8.1 + 2.) + .025 * sin(y * 17. + 1.); }`,
       frag: [
         ['#include <map_fragment>', /* glsl */ `
-          sA = texture2D(uGrainT, vS.xy * vec2(1., 1.25) / 1.7);
-          sB = texture2D(uGrainT, vS.yx * vec2(1.2, 1.) / 2.9 + .4);
+          sA = texture2D(uGrainT, vS.xy * vec2(1., 1.25) * uGr / 1.7);
+          sB = texture2D(uGrainT, vS.yx * vec2(1.2, 1.) * uGr / 2.9 + .4);
           float down = vS.z - vS.y;
           vec4 big = texture2D(uLumpT, vec2(vS.x / 6., vS.y / 9.));
           // Water runs ahead along easy paths, so the front is a ragged band, never a line.
           float ragged = (texture2D(uLumpT, vec2(vS.x / 6., .37)).g - .5) * .34 + (big.b - .5) * .3 + (sA.b - .5) * .07;
           float front = mix(-.3, vS.z + .3, uWet);
-          sWet = smoothstep(.13, -.13, down - front + ragged);
-          float lead = smoothstep(.3, 0., abs(down - front + ragged)) * step(.001, uWet) * step(uWet, .999);
+          float edge = down - front + ragged + (1. - uStir) * (big.r - .4) * .35;
+          float wash = 0.;
+          if (uCh > .004) {
+            // One crooked gap takes the water. The coffee beside it drinks from it,
+            // and the further away the bed is, the longer it is left waiting.
+            gx = vS.x - gapZ(vS.y);
+            float away = abs(gx);
+            edge += uCh * uLag * (.25 + 1.05 * smoothstep(.25, 3., away));
+            float nib = texture2D(uLumpT, vec2(sign(gx) * .2 + .3, vS.y / 1.9)).b;
+            float past = mix(-.3, vS.z + .35, uHole) - down;
+            gw = uCh * (.05 + .17 * uErode) * (.45 + 1.2 * nib) * (1. + 1.5 * smoothstep(.32, 0., down) + .6 * smoothstep(.22, 0., vS.y));
+            float bleed = gw + uCh * (.07 + .34 * sqrt(clamp(past, 0., 2.)));
+            float beside = max(away - bleed + ragged * .4, -past * 1.6);
+            float hk = max(.16 - abs(edge - beside), 0.) / .16;
+            edge = min(edge, beside) - hk * hk * .04;
+            sGap = smoothstep(gw + .014, gw - .014, away + (sA.b - .5) * .05) * smoothstep(0., .1, past);
+            wash = uErode * uCh * smoothstep(gw + .26, gw + .03, away + (sA.b - .5) * .2);
+          }
+          sWet = smoothstep(.13, -.13, edge);
+          float lead = smoothstep(.3, 0., abs(edge)) * step(.001, uWet) * step(uWet, .999);
           float tone = sA.a * .62 + sB.a * .38;
           float pit = mix(.55, 1.06, smoothstep(.05, .7, sA.b * .6 + sB.b * .4));
           vec3 dry = cDry * (.62 + .62 * tone) * pit;
           dry = mix(dry, cFleck, step(.95, sB.a) * .55 * sB.b);
+          // Lumps that were never broken up are packed tighter than the coffee around them.
+          dry *= mix(mix(1.1, .72, smoothstep(.3, .62, big.r)), 1., uStir);
           vec3 wet = cWet * (.7 + .8 * tone) * mix(1., pit, .7);
           // Streams of brew sliding down between the grains.
-          float s1 = texture2D(uLumpT, vec2(vS.x / 2.3 + big.b * .09 + (sB.b - .5) * .012, vS.y / 7. + uT * .085)).a;
-          float s2 = texture2D(uLumpT, vec2(vS.x / 1.3 + .3 + big.g * .12, vS.y / 5. + uT * .13)).a;
+          float s1 = texture2D(uLumpT, vec2(vS.x / 2.3 + big.b * .09 + (sB.b - .5) * .012, vS.y / 7. + uFlowT * .085)).a;
+          float s2 = texture2D(uLumpT, vec2(vS.x / 1.3 + .3 + big.g * .12, vS.y / 5. + uFlowT * .13)).a;
           float moving = max(uFlow, .4 * smoothstep(0., .1, uWet) * (1. - smoothstep(.9, 1., uWet)));
-          sFlow = smoothstep(.45, .95, s1 * .55 + s2 * .55) * moving * sWet * (.55 + .6 * tone);
+          sFlow = smoothstep(.45, .95, s1 * .55 + s2 * .55) * moving * (1. - .7 * uCh) * sWet * (.55 + .6 * tone);
           wet = mix(wet, cAmber * (.6 + .6 * tone), sFlow * .8);
           wet = mix(wet, cPale * (.65 + .6 * tone), uBlond * .4 * smoothstep(1.2, 0., down));
+          wet = mix(wet, cWash * (.3 + .55 * tone) * pit, wash * .38);
           vec3 face = mix(dry, wet, sWet);
           face *= 1. - .35 * lead * sWet;
           face *= mix(.6, 1., smoothstep(0., .07, down)) * mix(.7, 1., smoothstep(0., .1, vS.y));
+          if (sGap > 0.) {
+            // Scoured pale by now, with the brew tearing through it.
+            float side = gx / gw;
+            float rush = texture2D(uLumpT, vec2(gx * .9 + .2, vS.y / 4. + uFlowT * 1.1)).a;
+            vec3 tun = mix(cAmber * .55, cWash * (.62 + .5 * tone), .25 + .75 * uErode);
+            tun = mix(tun, vec3(.62, .3, .1), smoothstep(.5, .85, rush) * .55 * min(1., uFlow * 1.5));
+            // Lit from the left, so the left lip throws its shade into the hollow.
+            tun *= mix(.16, 1., smoothstep(-1.1, -.1, side)) * mix(.5, 1., smoothstep(1.1, .7, side));
+            face = mix(face, tun, sGap);
+          }
           diffuseColor.rgb = face;`],
-        ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.96, .36 - .12 * sFlow, sWet);'],
-        ['#include <normal_fragment_maps>', 'normal = normalize(normal + vec3((sA.xy - .5) * mix(1.1, .7, sWet), 0.) + vec3((sB.xy - .5) * .5, 0.));'],
+        ['#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.96, .36 - .12 * sFlow, sWet) * mix(1., .6, sGap);'],
+        ['#include <normal_fragment_maps>', 'normal = normalize(normal + vec3((sA.xy - .5) * mix(1.1, .7, sWet) * uTooth * (1. - .6 * sGap), 0.) + vec3((sB.xy - .5) * .5, 0.) - vec3(clamp(gx / gw, -1., 1.) * .7 * sGap, 0., 0.));'],
       ],
     }, 'section');
     const o = new THREE.Mesh(g, m);
@@ -629,17 +726,17 @@ export function createPuck(ctx: PartContext): Part {
     const m = keep(ctx.mat.water.clone());
     m.side = THREE.DoubleSide;
     m.onBeforeCompile = (sh) => {
-      sh.uniforms.uT = U.uT;
+      sh.uniforms.uFlowT = U.uFlowT;
       sh.uniforms.uLumpT = U.uLumpT;
       sh.uniforms.uCut = U.uCut;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>\nvarying vec2 vW; uniform float uCut; const float BR = ${R.toFixed(3)};\n${CUT_AT}`)
         .replace('#include <begin_vertex>', 'vec2 at = cutAt(position.z); vec3 transformed = vec3(at.x + position.x, position.y, at.y); vW = vec2(at.y, position.y);');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec2 vW; uniform float uT; uniform sampler2D uLumpT;')
+        .replace('#include <common>', '#include <common>\nvarying vec2 vW; uniform float uFlowT; uniform sampler2D uLumpT;')
         .replace('#include <map_fragment>', /* glsl */ `
-          vec2 wob = vec2(texture2D(uLumpT, vec2(vW.x / 6., vW.y * .12 + uT * .05)).b, texture2D(uLumpT, vec2(vW.x / 5. + uT * .02, vW.y * .1)).b);
-          float jets = smoothstep(.4, 1., texture2D(uLumpT, vec2(vW.x / 1.6 + wob.x * .03, vW.y * .1 + uT * .35)).a);
+          vec2 wob = vec2(texture2D(uLumpT, vec2(vW.x / 6., vW.y * .12 + uFlowT * .05)).b, texture2D(uLumpT, vec2(vW.x / 5. + uFlowT * .02, vW.y * .1)).b);
+          float jets = smoothstep(.4, 1., texture2D(uLumpT, vec2(vW.x / 1.6 + wob.x * .03, vW.y * .1 + uFlowT * .35)).a);
           float skin = smoothstep(.9, .985, vW.y) + smoothstep(.07, .0, vW.y) * .6;
           float light = smoothstep(.45, .8, wob.x * .5 + wob.y * .5);
           diffuseColor.rgb = mix(vec3(.36, .68, .92), vec3(.96, 1., 1.), clamp(light * .5 + jets * .22 + skin, 0., 1.));
@@ -654,17 +751,38 @@ export function createPuck(ctx: PartContext): Part {
 
   const wetFront = new THREE.Object3D();
   root.add(wetFront);
+  const channel = new THREE.Object3D();
+  root.add(channel);
 
   return {
     group,
-    anchors: { wetFront },
+    anchors: { wetFront, channel },
     update(f) {
       const b = f.bed;
       applyPose(root, f.portafilter);
       bedG.visible = f.basketG > 0.002;
       U.uT.value = f.t;
-      U.uHeight.value = b.height;
-      U.uMound.value = b.mound;
+      const grade = GRINDS[f.grind];
+      U.uStir.value = f.stirred ? 1 : 0;
+      U.uLump.value = grade.lump;
+      U.uGr.value = 1 / grade.size;
+      U.uGranule.value = grade.granule;
+      U.uTooth.value = grade.tooth;
+      let height = b.height, mound = b.mound, ceil = 1e3;
+      U.uRaw.value = 1;
+      U.uCrack.value = 0;
+      if (!f.stirred && f.t > 24) {
+        // No needles, so the heap stands as it fell until the leveller sits on it.
+        const pressed = smooth((f.t - 34.8) / 1.5);
+        height = lerp(Math.max(b.height, 2.35), b.height, pressed);
+        mound = lerp(1.05, 0, pressed);
+        U.uRaw.value = lerp(1, 0.07, pressed);
+        U.uCrack.value = smooth((f.t - 36) / 1) * lerp(1, 0.8, b.polish);
+        if (f.t > 34.2 && f.t < 37.4) ceil = f.leveller.pos.y - RIM_Y - FLOOR - 0.12;
+      }
+      U.uCeil.value = ceil;
+      U.uHeight.value = height;
+      U.uMound.value = mound;
       U.uClump.value = b.clump;
       U.uLevel.value = b.level;
       U.uCompress.value = b.compress;
@@ -674,11 +792,20 @@ export function createPuck(ctx: PartContext): Part {
       U.uFlow.value = Math.min(1, f.flow / 1.8);
       U.uBlond.value = f.blond;
       U.uCut.value = f.cut;
-      rake(f.t);
+      if (f.stirred) rake(f.t);
+
+      // The book's film time for this shot second: someone at the paddle can hold
+      // the film still while the water keeps going.
+      const sec = f.shotSec;
+      U.uFlowT.value = (sec < 7 ? 63 + sec : 70 + (sec - 7) / 1.5) + Math.max(0, f.pourT - 84);
+      U.uCh.value = f.channel;
+      U.uHole.value = Math.min(1, b.wetFront * (1 + 2.6 * f.channel));
+      U.uErode.value = smooth(f.yieldG / 20);
+      U.uLag.value = 1 - 0.45 * smooth(f.yieldG / 34);
 
       grains.visible = b.compress < 0.75;
-      clumpMesh.visible = b.clump > 0;
-      if (clumpMesh.visible) placeClumps(f.t, b.height, b.mound, b.clump);
+      clumpMesh.visible = b.clump > 0 && (f.stirred || f.t < 35.3);
+      if (clumpMesh.visible) placeClumps(f.t, height, mound, b.clump * (f.stirred ? 1 : 1 - smooth((f.t - 34.95) / 0.3)), f.stirred, grade.clump, ceil);
 
       section.visible = f.cut > 0;
       const under = FLOOR + b.height + 0.172;
@@ -686,8 +813,10 @@ export function createPuck(ctx: PartContext): Part {
       water.position.y = under;
       water.scale.y = Math.max(0.001, (waterTop - under) * f.headspace);
       // Same mapping as the shader's front, held inside the puck at both ends.
-      const down = Math.min(b.height, Math.max(0, lerp(-0.3, b.height + 0.3, b.wetFront)));
+      const late = f.channel * U.uLag.value * behind(0.6 - GAP_Z);
+      const down = Math.min(b.height, Math.max(0, lerp(-0.3, b.height + 0.3, b.wetFront) - late));
       wetFront.position.set(0, FLOOR + b.height - down, 0.6);
+      channel.position.set(0, FLOOR + b.height * 0.5, gapZ(b.height * 0.5));
     },
     dispose() {
       trash.forEach((x) => x.dispose());

@@ -9,17 +9,28 @@ import { db, filter, flutter, normalize, puff, slide, strike, sweep, take, type 
  * timeline the picture uses, so they cannot drift apart from it.
  */
 
-export interface Cue {
+/** A sound on its own. */
+export interface Clip {
   id: string;
-  /** Film second at which the sound begins. */
-  t: number;
   /** Peak level in dBFS. This column is the mix. */
   peak: number;
   /** How much of it the room gives back, 0 to 1. */
   room: number;
+  make(sr: number): Take;
+}
+
+/** A sound with a place in the film. */
+export interface Cue extends Clip {
+  /** Second at which it begins, on its clock. */
+  t: number;
+  /** The pour keeps its own time (FrameState.pourT). Everything else follows the film. */
+  clock?: 'pour';
   /** Long sounds that make sense when joined halfway, after a pause or a scrub. */
   join?: boolean;
-  make(sr: number): Take;
+  /** 'must': heard even if a hand flies past it. 'never': the hand makes this sound itself. */
+  byHand?: 'must' | 'never';
+  /** Quieter when there is less to hear, 0 to 1. */
+  level?(f: Readonly<FrameState>): number;
 }
 
 /** Tabulate one value of the film over a window, then read it back smoothly. */
@@ -42,9 +53,16 @@ function curve(from: number, to: number, get: (f: FrameState) => number, step = 
   return { at, rate, when };
 }
 
+/** First moment in a window when the film satisfies `test`. The window's end if it never does. */
+function moment(from: number, to: number, test: (f: FrameState) => boolean) {
+  for (let t = from; t < to; t += 0.01) if (test(sample(t))) return t;
+  return to;
+}
+
 const scale = (modes: Mode[], pitch: number, ring = 1): Mode[] => modes.map(([f, a, d]) => [f * pitch, a, d * ring]);
 
-const CERAMIC: Mode[] = [[640, 0.35, 0.012], [1780, 1, 0.05], [2960, 0.6, 0.042], [4630, 0.28, 0.026], [6400, 0.1, 0.014]];
+/** A small beaker: thin, so higher and longer than a cup. */
+const GLASS: Mode[] = [[1960, 0.35, 0.03], [3240, 1, 0.06], [4870, 0.5, 0.042], [7100, 0.2, 0.024]];
 const STEEL: Mode[] = [[1150, 0.8, 0.02], [1870, 1, 0.026], [2950, 0.55, 0.018], [4300, 0.25, 0.012]];
 
 /* ---- The tamp ----------------------------------------------------------- */
@@ -109,6 +127,53 @@ function thunk(sr: number): Take {
   for (const ch of out) for (let i = 0; i < ch.length; i++) ch[i] = Math.tanh(ch[i] * 1.15);
   return filter(out, sr, 'low', 3000);
 }
+
+/* The same coffee under a finger. Each clip is one small collapse, filed by how
+ * hard the press already is, and the finger decides when the next one goes. */
+const PRESS_CLIPS = 20;
+export const PRESS: Clip[] = Array.from({ length: PRESS_CLIPS }, (_, i) => ({
+  id: `press${i}`, peak: -13, room: 0.15,
+  make: (sr) => {
+    const deep = i / (PRESS_CLIPS - 1);
+    const out = take(sr, 0.17, 2);
+    const rnd = seeded(`press${i}`);
+    // Tighter with force: more grains give way, in less time.
+    const span = 0.085 - 0.045 * deep;
+    const grains = 3 + Math.round(3 * deep);
+    for (let g = 0; g < grains; g++) {
+      const at = 0.002 + span * ((g + 0.8 * rnd()) / grains);
+      const amp = g === 0 ? 1 : 0.25 + 0.6 * rnd();
+      const f = 1500 * Math.pow(0.45, deep) * (0.75 + rnd() * 0.55);
+      puff(out, sr, rnd, { freq: f, to: f * 0.7, q: 1.7, tau: 0.004 + 0.005 * rnd() + 0.004 * deep }, { at, amp: amp * 1.7, pan: rnd() - 0.5, attack: 0.0012 });
+      const low = 400 * Math.pow(0.6, deep) * (0.75 + 0.6 * rnd());
+      slide(out, sr, low * 1.25, low, 0.015, 0.009 + 0.007 * rnd(), { at, amp: amp * 0.36, attack: 0.002, pan: rnd() * 0.4 - 0.2 });
+    }
+    for (let g = 0; g < 7; g++) {
+      puff(out, sr, rnd, { freq: (2000 - 900 * deep) * (0.65 + rnd() * 0.7), q: 1.4, tau: 0.0015 + rnd() * 0.0025 }, { at: rnd() * span * 1.3, amp: 0.1 + 0.3 * rnd(), pan: rnd() * 1.2 - 0.6, attack: 0.0006 });
+    }
+    const len = span + 0.05;
+    sweep(out, sr, rnd, 1.3, (t) => ({ amp: 0.32 * Math.pow(Math.sin(Math.PI * Math.min(1, t / len)), 2), freq: 640 - 300 * deep }));
+    return filter(out, sr, 'low', 3600);
+  },
+}));
+
+// Past the bottom nothing is left to give, so it is the handle and the wrist that complain.
+export const STRAIN: Clip[] = Array.from({ length: 7 }, (_, i) => ({
+  id: `strain${i}`, peak: -21, room: 0.25,
+  make: (sr) => {
+    const k = i / 6;
+    const out = take(sr, 0.2);
+    const rnd = seeded(`strain${i}`);
+    const len = 0.13;
+    const swell = (t: number) => Math.sin(Math.PI * Math.min(1, (t + 0.02) / (len + 0.02)));
+    for (let t = 0.003; t < len; t += (1 / (70 + 60 * k)) * (0.8 + 0.4 * rnd())) {
+      strike(out, sr, scale([[318, 0.8, 0.012], [642, 0.9, 0.009], [1130, 0.45, 0.006], [1890, 0.15, 0.004]], (0.94 + 0.3 * k) * (0.86 + 0.28 * rnd())), { at: t, amp: swell(t) * (0.4 + 0.6 * rnd()), attack: 0.0015 });
+      // Skin on wood. Without it this is a note, and a strain is not a note.
+      puff(out, sr, rnd, { freq: 760 + 500 * rnd(), q: 1, tau: 0.005 }, { at: t, amp: swell(t) * 0.9 });
+    }
+    return filter(out, sr, 'low', 2600);
+  },
+}));
 
 function polish(sr: number): Take {
   const out = take(sr, 1.25, 2);
@@ -254,7 +319,7 @@ function seated(sr: number): Take {
   return out;
 }
 
-function paddle(pitch: number) {
+function valve(pitch: number) {
   return (sr: number): Take => {
     const out = take(sr, 0.3);
     const rnd = seeded(`paddle${pitch}`);
@@ -283,7 +348,7 @@ function firstDrips(sr: number): Take {
     const amp = (0.55 + 0.45 * rnd()) * Math.min(1, (2.8 - t) / 1.2);
     puff(out, sr, rnd, { freq: 1700 + 900 * rnd(), q: 1.4, tau: 0.003 }, { at: t, amp: amp * 0.5, pan: rnd() * 0.4 - 0.2 });
     drop(out, sr, t + 0.004, 620 + 520 * rnd(), amp * (0.8 - 0.4 * bare), 0.014 + 0.008 * rnd(), rnd() * 0.4 - 0.2);
-    if (bare > 0.04) strike(out, sr, CERAMIC, { at: t, amp: amp * bare * 0.16 });
+    if (bare > 0.04) strike(out, sr, GLASS, { at: t, amp: amp * bare * 0.14 });
   }
   return filter(out, sr, 'low', 4200);
 }
@@ -297,6 +362,64 @@ function lastDrips(sr: number): Take {
     drop(out, sr, at + 0.045, freq * 1.5, amp * 0.3, 0.012, rnd() * 0.3 - 0.15);
   }
   return filter(out, sr, 'low', 3200);
+}
+
+// Spent water leaving the group once the pump lets go.
+function vent(sr: number): Take {
+  const o = take(sr, 0.75, 2);
+  const g = flutter(seeded('ventG'), 28, 0.2);
+  sweep(o, sr, seeded('vent'), 0.8, (t) => ({ amp: Math.min(1, t / 0.02) * Math.exp(-t / 0.15) * g(t), freq: 900 + 1500 * Math.exp(-t / 0.18) }));
+  return filter(o, sr, 'low', 4000);
+}
+
+/** The paddle's sounds belong to the lever, not to a second of the film. */
+export const LEVER = {
+  half: { id: 'paddleHalf', peak: -16, room: 0.35, make: valve(1) },
+  full: { id: 'paddleFull', peak: -14, room: 0.35, make: valve(0.94) },
+  off: { id: 'paddleOff', peak: -14, room: 0.35, make: valve(0.88) },
+  vent: { id: 'vent', peak: -16, room: 0.3, make: vent },
+} satisfies Record<string, Clip>;
+
+/** One heavy drop at a time, for a shot that can barely get through. */
+export const DROPS: Clip[] = [640, 720, 560, 810, 600, 690].map((freq, i) => ({
+  id: `drop${i}`, peak: -18, room: 0.4,
+  make: (sr) => {
+    const out = take(sr, 0.25, 2);
+    const rnd = seeded(`drop${i}`);
+    const pan = rnd() * 0.4 - 0.2;
+    puff(out, sr, rnd, { freq: 1700, q: 1.3, tau: 0.003 }, { at: 0, amp: 0.3, pan });
+    drop(out, sr, 0.003, freq, 0.9, 0.022, pan);
+    drop(out, sr, 0.04 + 0.02 * rnd(), freq * 1.5, 0.28, 0.011, pan);
+    return filter(out, sr, 'low', 3600);
+  },
+}));
+
+/* ---- The beaker ------------------------------------------------------------------- */
+
+// When it moves is read off the picture, so retuning its journey retunes these.
+const REST = sample(84).beaker.pos.clone();
+const ARRIVES = moment(60.5, 63, (f) => f.beaker.pos.distanceTo(REST) < 0.03);
+const LEAVES = moment(84, 100, (f) => f.beaker.pos.y > REST.y + 0.04);
+const EMPTY = moment(LEAVES, 106, (f) => f.decant > 0.999);
+const LANDED = sample(106).beaker.pos.y;
+const LANDS = moment(EMPTY, 106, (f) => f.beaker.pos.y < LANDED + 0.05);
+const SWIRLS = moment(LEAVES, 106, (f) => f.swirl > 0.01);
+const SWIRLED = moment(SWIRLS + 0.1, 106, (f) => f.swirl < 0.01);
+
+// Coffee going round a glass: more a breath than a splash, once per turn, with a bubble here and there.
+function swirl(sr: number): Take {
+  const out = take(sr, SWIRLED - SWIRLS + 0.15, 2);
+  const rnd = seeded('swirl');
+  const hard = curve(SWIRLS, SWIRLED + 0.2, (f) => f.swirl);
+  const turn = (t: number) => 0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(2 * Math.PI * 2.1 * t - 1), 1.5);
+  const g = flutter(rnd, 26, 0.35);
+  const amp = (t: number) => hard.at(SWIRLS + t) * turn(t);
+  sweep(out, sr, rnd, 1.5, (t) => ({ amp: amp(t) * g(t), freq: 560 + 380 * turn(t) }));
+  sweep(out, sr, rnd, 1.1, (t) => ({ amp: 0.3 * amp(t) * g(t + 2), freq: 1900 }));
+  for (let t = 0.1; t < SWIRLED - SWIRLS; t += 0.03 + rnd() * 0.07) {
+    drop(out, sr, t, 520 + 700 * rnd(), 0.4 * amp(t) * rnd(), 0.01 + 0.008 * rnd(), rnd() - 0.5);
+  }
+  return filter(out, sr, 'low', 3400);
 }
 
 /* ---- The list ------------------------------------------------------------------ */
@@ -336,8 +459,8 @@ export const CUES: Cue[] = [
       strike(o, sr, [[240, 0.7, 0.022], [410, 0.4, 0.014]], { at: 0, attack: 0.002 });
     }),
   },
-  { id: 'crunch', t: 41.4, peak: -9, room: 0.15, join: true, make: crunch },
-  { id: 'thunk', t: 43.4, peak: -4.5, room: 0.3, make: thunk },
+  { id: 'crunch', t: 41.4, peak: -9, room: 0.15, join: true, byHand: 'never', make: crunch },
+  { id: 'thunk', t: 43.4, peak: -4.5, room: 0.3, byHand: 'must', make: thunk },
   { id: 'polish', t: 44.4, peak: -21, room: 0.2, join: true, make: polish },
   {
     id: 'release', t: 45.7, peak: -20, room: 0.4,
@@ -370,35 +493,31 @@ export const CUES: Cue[] = [
   { id: 'creak', t: 58.7, peak: -18, room: 0.25, join: true, make: creak },
   { id: 'seated', t: 60, peak: -11, room: 0.35, make: seated },
   {
-    id: 'cup', t: 61.4, peak: -18, room: 0.4,
-    make: strikeOnce(0.5, (o, sr) => {
-      strike(o, sr, CERAMIC, { at: 0, amp: 0.8 });
-      strike(o, sr, scale(CERAMIC, 1.02), { at: 0.058, amp: 0.3 });
+    id: 'beaker', t: ARRIVES, peak: -19, room: 0.4,
+    make: strikeOnce(0.6, (o, sr) => {
+      strike(o, sr, GLASS, { at: 0, amp: 0.8 });
+      strike(o, sr, scale(GLASS, 1.02), { at: 0.052, amp: 0.3 });
       strike(o, sr, [[330, 0.7, 0.014]], { at: 0, attack: 0.0015 });
     }),
   },
-  { id: 'paddleHalf', t: 62.6, peak: -16, room: 0.35, make: paddle(1) },
-  { id: 'paddleFull', t: 70, peak: -14, room: 0.35, make: paddle(0.94) },
-  { id: 'drips', t: 70.8, peak: -20, room: 0.35, join: true, make: firstDrips },
-  { id: 'paddleOff', t: 83.95, peak: -14, room: 0.35, make: paddle(0.88) },
+  { id: 'drips', t: 70.8, clock: 'pour', peak: -20, room: 0.35, join: true, make: firstDrips },
+  { id: 'last', t: 84.25, clock: 'pour', peak: -21, room: 0.4, join: true, level: (f) => Math.min(1, f.yieldG / 4), make: lastDrips },
   {
-    id: 'vent', t: 84.05, peak: -16, room: 0.3,
-    make: (sr) => {
-      const o = take(sr, 0.75, 2);
-      const g = flutter(seeded('ventG'), 28, 0.2);
-      sweep(o, sr, seeded('vent'), 0.8, (t) => ({ amp: Math.min(1, t / 0.02) * Math.exp(-t / 0.15) * g(t), freq: 900 + 1500 * Math.exp(-t / 0.18) }));
-      return filter(o, sr, 'low', 4000);
-    },
+    id: 'leaves', t: LEAVES, peak: -23, room: 0.45,
+    make: strikeOnce(0.6, (o, sr) => {
+      strike(o, sr, scale(GLASS, 1.03, 0.8), { at: 0, amp: 0.45 });
+      strike(o, sr, scale(GLASS, 1, 1.3), { at: 0.047, amp: 1 });
+      strike(o, sr, [[410, 0.3, 0.01]], { at: 0.047, attack: 0.0015 });
+    }),
   },
-  { id: 'last', t: 84.25, peak: -21, room: 0.4, join: true, make: lastDrips },
+  { id: 'swirl', t: SWIRLS, peak: -23, room: 0.3, join: true, make: swirl },
   {
-    id: 'saucer', t: 88.4, peak: -16, room: 0.45,
-    make: strikeOnce(0.9, (o, sr) => {
-      const saucer: Mode[] = [[1240, 0.7, 0.085], [2210, 0.55, 0.07], [3480, 0.22, 0.04]];
-      for (const [at, a, p] of [[0, 1, 1], [0.071, 0.4, 1.015], [0.113, 0.18, 1.02]]) {
-        strike(o, sr, scale(CERAMIC, p, 1.3), { at, amp: a * 0.7 });
-        strike(o, sr, scale(saucer, p), { at, amp: a });
-        strike(o, sr, [[310, 0.7, 0.018], [560, 0.5, 0.014]], { at, amp: a, attack: 0.0015 });
+    // Empty now, so it rings a little more than it did under the machine.
+    id: 'lands', t: LANDS, peak: -18, room: 0.4,
+    make: strikeOnce(0.7, (o, sr) => {
+      for (const [at, a, p] of [[0, 1, 1], [0.066, 0.35, 1.015]]) {
+        strike(o, sr, scale(GLASS, 0.96 * p, 1.4), { at, amp: a * 0.6 });
+        strike(o, sr, [[205, 0.8, 0.03], [338, 0.7, 0.022], [560, 0.4, 0.013]], { at, amp: a, attack: 0.002 });
       }
     }),
   },
@@ -406,7 +525,7 @@ export const CUES: Cue[] = [
 
 /* ---- Loops: machines and pouring, steered live by the frame -------------------- */
 
-export type LoopId = 'motor' | 'crackle' | 'pump' | 'pour' | 'room';
+export type LoopId = 'motor' | 'crackle' | 'pump' | 'pour' | 'spit' | 'room';
 
 /** Every partial is a whole number of cycles per loop, and noise wraps, so there is no seam to hear. */
 export const LOOPS: Record<LoopId, (sr: number) => Take> = {
@@ -473,6 +592,25 @@ export const LOOPS: Record<LoopId, (sr: number) => Take> = {
     }
     for (let h = 0; h < 2; h++) for (let i = 0; i < out[h].length; i++) out[h][i] += air[h][i] * 0.55;
     return out;
+  },
+  // Water finding a hole: a thin hiss that keeps catching and spitting.
+  spit: (sr) => {
+    const T = 2.6;
+    const out = take(sr, T, 2);
+    const rnd = seeded('spit');
+    const n = out[0].length;
+    const hiss = filter(filter(out.map((c) => c.map(() => rnd() * 2 - 1)), sr, 'band', 5200, 0.8, true), sr, 'high', 2400, 0.707, true);
+    const fast = flutter(rnd, 70, 0.6, 70 * T);
+    const slow = flutter(rnd, 10, 0.45, 10 * T);
+    for (let i = 0; i < n; i++) {
+      const t = i / sr;
+      const k = Math.pow(fast(t), 1.6) * slow(t);
+      for (let h = 0; h < 2; h++) out[h][i] = hiss[h][i] * k;
+    }
+    for (let i = 0; i < 60; i++) {
+      puff(out, sr, rnd, { freq: 2600 + 3200 * rnd(), q: 1.2, tau: 0.002 + 0.007 * rnd() }, { at: rnd() * T, amp: 0.2 + 0.7 * Math.pow(rnd(), 3), pan: rnd() - 0.5, loop: true });
+    }
+    return filter(out, sr, 'low', 8000, 0.707, true);
   },
   // A quiet kitchen. Nobody notices it until it is taken away just before the tamp.
   room: (sr) => {

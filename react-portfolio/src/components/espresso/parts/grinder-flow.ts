@@ -16,6 +16,13 @@ import { AXIS_X, BURR_EXIT, CHUTE_EXIT, coneR, funnelR, wallR } from './grinder-
 const PIECES = 6;
 const CRUSH = LEAD + 0.08;
 
+/** What each setting does to the pieces: how big, how many, how much they cling together. */
+const GRINDS = {
+  coarse: { grit: 1.9, dust: 2.7, share: 0.4, cling: 0, crumb: 1, veil: 0.45 },
+  right: { grit: 1, dust: 1, share: 1, cling: 0.93, crumb: 2.6, veil: 1 },
+  fine: { grit: 0.78, dust: 0.72, share: 1, cling: 0.86, crumb: 6, veil: 1.9 },
+};
+
 const h1 = (n: number) => {
   let x = Math.imul(n ^ (n >>> 15), 2246822519);
   x = Math.imul(x ^ (x >>> 13), 3266489917);
@@ -49,7 +56,8 @@ export async function createFlow(ctx: PartContext) {
   const dustM = keep(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, envMapIntensity: 0.7 }));
   // Between the grains you can pick out hangs a veil of finer ones: speckle
   // sliding down thin shells at the speed the grains fall.
-  const veilU = { uT: { value: 0 }, uRate: { value: 0 } };
+  const veilU = { uT: { value: 0 }, uRate: { value: 0 }, uFine: { value: 1 } };
+  let grade = GRINDS.right;
   const veil = (path: [number, number][], from: number, len: number, density: number, speed: number, radius: number) => {
     const g = keep(new THREE.LatheGeometry(path.map(([x, y]) => new THREE.Vector2(x, y)), 48, from, len));
     const m = keep(new THREE.MeshStandardMaterial({ color: '#4b3123', roughness: 1, side: THREE.DoubleSide, envMapIntensity: 0.7 }));
@@ -60,7 +68,7 @@ export async function createFlow(ctx: PartContext) {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvV = position;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec3 vV; uniform float uT, uRate;
+          varying vec3 vV; uniform float uT, uRate, uFine;
           vec3 vh(vec2 p){ vec3 q = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q += dot(q, q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }
           float specks(vec2 p, float keep_, out float tone){
             vec2 c = floor(p); vec3 h = vh(mod(c, 4096.)); tone = h.z;
@@ -74,8 +82,8 @@ export async function createFlow(ctx: PartContext) {
           float k = uRate*gust*${density.toFixed(2)};
           float t1, t2;
           const float r0 = ${radius.toFixed(2)};
-          float a = specks(vec2(ang*r0*30., down*26.), k, t1);
-          float b = specks(vec2(ang*r0*47.+9., down*39.+.31*uT), k, t2);
+          float a = specks(vec2(ang*r0*30., down*26.)*uFine, k, t1);
+          float b = specks(vec2(ang*r0*47.+9., down*39.+.31*uT)*uFine, k, t2);
           if (max(a, b) < .5) discard;
           diffuseColor.rgb *= .5 + .95*(a > .5 ? t1 : t2);`);
     };
@@ -165,7 +173,7 @@ export async function createFlow(ctx: PartContext) {
         const phi = (r2 < 0.5 ? 0 : Math.PI) + (r3 * r3 * 1.5 - 0.08) * (r2 < 0.5 ? 1 : -1);
         const y = lerp(30.3 - r4 * r4 * 2.6, BURR_EXIT, 0.35 * a + 0.65 * a * a);
         const lo = coneR(y), gap = Math.max(0.05, wallR(y) - lo);
-        const size = Math.min(0.05 + 0.075 * r5, gap * 0.42) * smooth(a * 6);
+        const size = Math.min((0.05 + 0.075 * r5) * grade.grit, gap * 0.42 + Math.max(0, grade.grit - 1) * 0.045) * smooth(a * 6);
         const r = lo + size * 0.8 + (gap - size * 1.6) * h1(seed + 5);
         p.set(AXIS_X + Math.cos(phi) * r, y, -Math.sin(phi) * r);
         ax.set(r2 - 0.5, r3 - 0.5, r4 - 0.5).normalize();
@@ -189,7 +197,7 @@ export async function createFlow(ctx: PartContext) {
       const r1 = h1(seed), r2 = h1(seed + 1), r3 = h1(seed + 2), r4 = h1(seed + 3), r5 = h1(seed + 4);
       // Grounds leave in little gusts, never as a steady hose.
       const gust = 0.72 + 0.28 * Math.sin((t - a) * 23 + 4 * Math.sin((t - a) * 5.3));
-      if (sim.rate(t - a + 0.02) * gust < r1) continue;
+      if (sim.rate(t - a + 0.02) * gust * grade.share < r1) continue;
       const y = BURR_EXIT - V0 * (0.8 + 0.4 * r4) * a - 0.5 * G * a * a * (0.92 + 0.16 * r3);
       const phi = r2 * Math.PI * 1.06 - 0.09;
       let px: number, pz: number;
@@ -214,8 +222,8 @@ export async function createFlow(ctx: PartContext) {
       p.set(AXIS_X + px, y, pz);
       q.set(r2 - 0.5, r3 - 0.5, r4 - 0.5, r5 - 0.5).normalize();
       // A few grounds cling together into soft crumbs once they are out.
-      const big = r4 > 0.93 ? 2.6 : 1.15;
-      s.setScalar((0.016 + 0.024 * r3 * r3) * lerp(1, big, clamp01((CHUTE_EXIT + 1 - y) / 2)));
+      const big = r4 > grade.cling && grade.cling ? grade.crumb : 1.15;
+      s.setScalar((0.016 + 0.024 * r3 * r3) * grade.dust * lerp(1, big, clamp01((CHUTE_EXIT + 1 - y) / 2)));
       dust.setMatrixAt(n++, m.compose(p, q, s));
     }
     dust.count = n;
@@ -227,6 +235,8 @@ export async function createFlow(ctx: PartContext) {
     update(f: Readonly<FrameState>) {
       group.visible = f.t > 15.5 && f.t < 24.2;
       if (!group.visible) return;
+      grade = GRINDS[f.grind];
+      veilU.uFine.value = grade.veil;
       crack(f.t);
       grind(f.t);
       pour(f);

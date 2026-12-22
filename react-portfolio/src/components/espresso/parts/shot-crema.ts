@@ -73,34 +73,78 @@ export function cremaTextures(size: number) {
 export interface CremaUniforms {
   uCrema: { value: number };
   uPour: { value: number };
+  /** Radius of the disc in cm, so the foam keeps its real scale while the disc widens. */
+  uSize: { value: number };
+  uSpin: { value: number };
+  /** 0 calm, 1 stirred into spirals. */
+  uSwirl: { value: number };
+  uPale: { value: number };
 }
 
-/** The top of the drink: dark coffee showing through crema that gathers and closes over. */
-export function cremaMaterial(map: THREE.Texture, normal: THREE.Texture, u: CremaUniforms) {
+export const cremaUniforms = (): CremaUniforms => ({
+  uCrema: { value: 0 }, uPour: { value: 0 }, uSize: { value: 1 }, uSpin: { value: 0 }, uSwirl: { value: 0 }, uPale: { value: 0 },
+});
+
+/**
+ * The top of the drink: dark coffee showing through crema that gathers and closes
+ * over. With `inside`, the disc is a loose sheet cut to a glass: the matrix takes
+ * it to glass space, and the snippet discards whatever `vGlass` lies outside.
+ */
+export function cremaMaterial(map: THREE.Texture, normal: THREE.Texture, u: CremaUniforms, inside?: { matrix: THREE.Matrix4; clip: string }) {
   const m = new THREE.MeshPhysicalMaterial({
     map, normalMap: normal, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3,
+    side: inside ? THREE.DoubleSide : THREE.FrontSide,
   });
+  if (inside) m.defines = { ...m.defines, INSIDE: '' };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
+    if (inside) sh.uniforms.uToGlass = { value: inside.matrix };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vDisc;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDisc = position.xz;');
+      .replace('#include <common>', `#include <common>
+        varying vec2 vDisc; uniform float uSize, uSpin;
+        #ifdef INSIDE
+          varying vec3 vGlass; uniform mat4 uToGlass;
+        #endif`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vDisc = position.xz;
+        #ifdef INSIDE
+          vGlass = (uToGlass * vec4(position, 1.)).xyz;
+        #endif`)
+      .replace('#include <uv_vertex>', `#include <uv_vertex>
+        {
+          float cs = cos(uSpin), sn = sin(uSpin);
+          vMapUv = vNormalMapUv = mat2(cs, sn, -sn, cs) * vec2(position.x, -position.z) * uSize / ${CREMA_TILE.toFixed(1)} + .5;
+        }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vDisc; uniform float uCrema, uPour; float cover;')
+      .replace('#include <common>', `#include <common>
+        varying vec2 vDisc; uniform float uCrema, uPour, uSwirl, uPale; float cover;
+        #ifdef INSIDE
+          varying vec3 vGlass;
+        #endif`)
       .replace(
         '#include <map_fragment>',
-        `vec4 foam = texture2D(map, vMapUv);
-        float rr = length(vDisc);
+        `#ifdef INSIDE
+          ${inside?.clip ?? ''}
+          float rr = length(vGlass.xz) / 2.;
+        #else
+          float rr = length(vDisc);
+        #endif
+        float turn = uSwirl * 2.6 * (1. - rr) * (1. - rr);
+        mat2 whirl = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
+        vec4 foam = textureGrad(map, whirl * (vMapUv - .5) + .5, dFdx(vMapUv), dFdy(vMapUv));
         // Foam is pushed to the wall while the stream lands, so it closes from the outside in.
         float th = 1.12 - uCrema * 1.35 - smoothstep(.45, 1., rr) * .22 * uCrema;
         cover = smoothstep(th - .16, th + .16, foam.a);
         vec3 col = foam.rgb;
         col = mix(col, vec3(.47, .30, .165), smoothstep(.8, .965, rr) * .42);
         col = mix(col, vec3(.45, .27, .13), exp(-rr * rr * 26.) * uPour * .7);
+        col = mix(col, vec3(.60, .42, .25), uPale * .45);
         col *= 1. - smoothstep(.955, 1., rr) * .45;
         diffuseColor.rgb = mix(vec3(.022, .007, .0025), col, cover);`,
       )
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(.07, roughnessFactor, cover);');
   };
+  // The two versions share a class, so the program cache has to be told they differ.
+  m.customProgramCacheKey = () => (inside ? 'crema-glass' : 'crema-cup');
   return m;
 }

@@ -60,15 +60,20 @@ export const SHOTS: Shot[] = [
   { t: 70, target: [34, 42, -4.4], r: 3.5, tall: { r: 3.8 }, az: 6, el: 2, fov: 24 },
   { t: 72.4, target: [44, 22.6, 0], r: 3.6, az: -48, el: -26, fov: 28 },
   { t: 76, target: [44, 23.8, 0], r: 4.6, az: -62, el: 6, fov: 24, move: 1 },
-  { t: 79.6, target: [44, 15.2, 0], r: 7.9, az: [-32, -22], el: [11, 19], fov: 28, move: 1.1 },
+  { t: 79.6, target: [44, 15.6, 0], r: 7.7, az: [-32, -22], el: [9, 14], fov: 28, move: 1.1 },
+  // Square on to the glass: the two layers against the printed marks.
+  { t: 86, target: [44, 13, 0], r: [4.8, 4.5], tall: { r: [5.4, 5.1] }, az: [-16, -10], el: 7.5, fov: 24, move: 1.3 },
+  // Off the scale, round to the cup, and close on the lip while it pours.
+  { t: 90.4, target: (f, o) => o.set(f.beaker.pos.x, f.beaker.pos.y + 3.6, f.beaker.pos.z), r: 6, az: -14, el: 12, fov: 28, move: 1 },
+  { t: 92.3, target: [38.6, 7, 26], r: 7.3, az: [-20, -26], el: [16, 24], fov: 28, move: 1 },
   {
     // Ends looking down into the cup: the crema is the last thing you see.
-    t: 86,
-    target: (f, o) => o.set(f.cup.pos.x, f.cup.pos.y + 3.2, f.cup.pos.z),
-    r: keys([[86, 7.5], [88.4, 8.2], [94, 6.4]]),
-    az: [-14, -26],
-    el: keys([[86, 18], [88.4, 22], [93, 46]]),
-    fov: 28, move: 1.4,
+    t: 95.8,
+    target: (f, o) => o.set(f.cup.pos.x, f.cup.pos.y + 2.4, f.cup.pos.z),
+    r: keys([[95.8, 6.8], [98, 7], [103, 5.9]]),
+    az: [-22, -30],
+    el: keys([[95.8, 26], [98, 34], [102.5, 48]]),
+    fov: 28, move: 1.6,
   },
 ];
 

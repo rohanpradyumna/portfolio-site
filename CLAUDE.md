@@ -70,11 +70,12 @@ The laptop sticker opens `src/components/experience/ExperienceTakeover.tsx`, a *
 
 ### The espresso film
 
-The coffee machine sticker opens `src/components/espresso/EspressoFilm.tsx`, a 96 second three.js film from bean to cup, full-screen and outside the Stage. three.js loads only when someone presses brew (`preloadEspresso`), and with no WebGL the visitor gets `StoicWisdomModal` instead.
+The coffee machine sticker opens `src/components/espresso/EspressoFilm.tsx`, a 106 second three.js film from bean to cup, full-screen and outside the Stage. three.js loads only when someone presses brew (`preloadEspresso`), and with no WebGL the visitor gets `StoicWisdomModal` instead.
 
-- The picture is a pure function of time: `timeline.ts` turns a second into a `FrameState`, and every file in `parts/` draws from that alone. Never keep state between frames, or scrubbing breaks.
-- Shots are in `camera.ts`, captions and callouts in `copy.ts`, sound cues in `parts/audio-cues.ts`. Moving an action in `timeline.ts` means checking all three.
-- 1 unit is 1 cm. In dev, `window.__espresso` exposes the clock and the engine.
+- The picture is a pure function of `(time, run)`. `run.ts` holds what the visitor did (grind, stirring, tamp, paddle, when they stopped) and simulates the shot from it; `timeline.ts` turns that plus a second into a `FrameState`, and every file in `parts/` draws from the frame alone. Never keep state between frames, or scrubbing breaks. Draw the pour from `f.pourT`, not `f.t`.
+- `perform.ts` decides whether the clock or the visitor is in charge: it holds the film at the tamp, the paddle and the stop, and carries on alone if nobody takes them. `HandsOn.tsx` is the gauge and prompt. `judge()` in `run.ts` writes the result card.
+- Shots are in `camera.ts`, captions in `copy.ts`, the beaker's journey in `decant.ts`, sound cues in `parts/audio-cues.ts`. Moving an action in `timeline.ts` means checking all of them.
+- 1 unit is 1 cm. In dev, `window.__espresso` exposes the clock, the engine and `run({ stirred: false })` to preview a ruined shot.
 
 ### Data, hooks, content
 

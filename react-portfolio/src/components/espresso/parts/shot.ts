@@ -3,7 +3,11 @@ import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeom
 import type { FrameState, PartFactory } from '../types';
 import { FLOOR, applyPose, clamp01, keys, lerp } from '../timeline';
 import { canvas, paint, tileNoise } from '../noise';
-import { CREMA_TILE, cremaMaterial, cremaTextures } from './shot-crema';
+import { landed, pourRate } from '../decant';
+import { createBeaker } from './beaker';
+import { createDecantStream } from './beaker-pour';
+import { tubeGrid } from './beaker-tube';
+import { cremaMaterial, cremaTextures, cremaUniforms } from './shot-crema';
 import { lathe, workshop } from './tools-lib';
 
 /* World anchors of the pour. The locked basket sits on the group axis at x 44. */
@@ -11,8 +15,6 @@ const AXIS_X = 44;
 const UNDER = 26 + FLOOR - 0.04;
 const T0 = 70.8;
 const T1 = 85.6;
-/** Liquid height at 36 g, before crema. High enough that the last shot can see into the cup. */
-const LEVEL = 3.35;
 const SAUCER = { x: 36, z: 26 };
 
 const ss = (a: number, b: number, x: number) => {
@@ -23,19 +25,16 @@ const ss = (a: number, b: number, x: number) => {
 /* ---- Pour curves: how far below the basket the strands meet, and how wide the cone clings. */
 const mergeDepth = keys([[71.4, 20], [72.3, 15], [73, 5.5], [73.7, 2.5], [74.3, 1.95], [84, 1.8], [84.6, 0.7]]);
 const drawIn = keys([[72, 1.25], [73.6, 2.1], [84, 2.4]]);
-const cling = keys([[72, 2.05], [75, 2.1], [80, 1.85], [84, 1.5], [84.35, 0.75], [84.7, 0.16]]);
+const cling = keys([[72, 2.05], [75, 2.1], [84, 2.1], [84.35, 1.05], [84.7, 0.22]]);
 const web = keys([[72.7, 0], [73.5, 0.55], [74.2, 1], [84.2, 1], [84.7, 0.6]]);
 const tailTop = keys([[84.45, 0], [84.95, 14]]);
 
-/* ---- Cup, in its own space: base at y 0. */
-const CUP_IN: [number, number][] = [
-  [0, 0.72], [0.8, 0.73], [1.4, 0.88], [1.92, 1.32], [2.27, 2.1], [2.48, 3], [2.61, 3.9], [2.7, 4.8], [2.755, 5.55], [2.76, 5.82],
-];
-const CUP_OUT: [number, number][] = [
-  [1.8, 0.3], [2.02, 0.56], [2.38, 1.2], [2.65, 2.1], [2.82, 3.1], [2.93, 4.1], [3.01, 5], [3.055, 5.6], [3.06, 5.82],
-];
+/* ---- Cup, in its own space: base at y 0. A demitasse: 67 ml to the brim, so a double sits a finger below it. */
+const CUP_IN: [number, number][] = [[0, 0.62], [0.8, 0.63], [1.3, 0.74], [1.8, 1.08], [2.2, 1.75], [2.45, 2.5], [2.6, 3.3], [2.7, 4.05], [2.73, 4.5]];
+const CUP_OUT: [number, number][] = [[1.66, 0.28], [1.92, 0.5], [2.32, 1.05], [2.62, 1.85], [2.8, 2.7], [2.92, 3.5], [3, 4.15], [3.03, 4.5]];
+const CUP_RIM = 4.5;
 
-export const createShot: PartFactory = (ctx) => {
+export const createShot: PartFactory = async (ctx) => {
   const { mat, tier } = ctx;
   const w = workshop(tier);
   const { mesh, own, geo, seg } = w;
@@ -52,23 +51,23 @@ export const createShot: PartFactory = (ctx) => {
     const glaze = own(mat.cupRed.clone());
     glaze.color.set('#a5171a');
     glaze.roughness = 0.2;
-    mesh(lathe([[1.36, 0.2], [1.44, 0, 0.05], [1.7, 0, 0.07], [1.8, 0.3]], N), glaze, cup);
+    mesh(lathe([[1.24, 0.2], [1.32, 0, 0.05], [1.56, 0, 0.07], [1.66, 0.28]], N), glaze, cup);
     // The lip rolls from red outside to white inside.
     const lip: THREE.Vector2[] = [];
     for (let i = 0; i <= 8; i++) {
       const a = (i / 8) * Math.PI;
-      lip.push(new THREE.Vector2(2.91 + Math.cos(a) * 0.15, 5.82 + Math.sin(a) * 0.17));
+      lip.push(new THREE.Vector2(2.88 + Math.cos(a) * 0.15, CUP_RIM + Math.sin(a) * 0.17));
     }
     const spline = (p: [number, number][], n: number) => new THREE.SplineCurve(p.map(([r, y]) => new THREE.Vector2(r, y))).getSpacedPoints(n);
     mesh(new THREE.LatheGeometry([...spline(CUP_OUT, seg(16)).slice(0, -1), ...lip.slice(0, 4)], N), glaze, cup);
     mesh(new THREE.LatheGeometry([...lip.slice(3, -1), ...spline(CUP_IN, seg(20)).reverse()].map((v) => v.set(Math.max(0, v.x), v.y)), N), mat.cupWhite, cup);
-    const under = new THREE.CircleGeometry(1.45, 32);
+    const under = new THREE.CircleGeometry(1.33, 32);
     under.rotateX(Math.PI / 2).translate(0, 0.16, 0);
     mesh(under, glaze, cup);
 
     // Handle: an oval section swept round a loop, flaring where it meets the wall.
     const path = new THREE.CatmullRomCurve3(
-      [[2.87, 4.6], [3.45, 4.84], [4.3, 4.68], [4.68, 3.9], [4.4, 2.98], [3.6, 2.24], [2.5, 1.96]].map(([x, y]) => new THREE.Vector3(x, y, 0)),
+      [[2.88, 3.62], [3.4, 3.86], [4.16, 3.74], [4.52, 3.1], [4.3, 2.3], [3.5, 1.7], [2.32, 1.5]].map(([x, y]) => new THREE.Vector3(x, y, 0)),
     );
     const steps = seg(34), around = seg(12);
     const pos: number[] = [], idx: number[] = [];
@@ -78,7 +77,7 @@ export const createShot: PartFactory = (ctx) => {
       const flare = 1 + 0.55 * Math.exp(-k * 14) + 0.45 * Math.exp(-(1 - k) * 12);
       for (let j = 0; j <= around; j++) {
         const a = (j / around) * Math.PI * 2;
-        const out = Math.cos(a) * 0.23 * flare, side = Math.sin(a) * 0.36 * flare;
+        const out = Math.cos(a) * 0.21 * flare, side = Math.sin(a) * 0.33 * flare;
         pos.push(p.x - t.y * out, p.y + t.x * out, side);
         if (i && j) {
           const q = i * (around + 1) + j, r = q - around - 1;
@@ -100,16 +99,14 @@ export const createShot: PartFactory = (ctx) => {
     const pts: [number, number][] = [[0, CUP_IN[0][1]]];
     let v = 0;
     const dy = 0.05;
-    for (let y = CUP_IN[0][1]; y < LEVEL - 1e-6; y += dy) {
+    for (let y = CUP_IN[0][1]; y < CUP_RIM - 1e-6; y += dy) {
       v += Math.PI * innerR(y + dy / 2) ** 2 * dy;
       pts.push([v, y + dy]);
     }
-    return keys(pts.map(([a, y]) => [(a / v) * 36, y]));
+    return keys(pts);
   })();
-  // Crema is foam: it floats above the liquid and lifts the surface.
-  const surfaceOf = (f: Readonly<FrameState>) => levelOf(f.yieldG) + f.crema * 0.75;
 
-  const uCrema = { value: 0 }, uPour = { value: 0 };
+  const cupTop = cremaUniforms();
   const tex = cremaTextures(512);
   own(tex.map);
   own(tex.normal);
@@ -126,7 +123,7 @@ export const createShot: PartFactory = (ctx) => {
     }
     disc.computeVertexNormals();
   }
-  const surface = mesh(disc, own(cremaMaterial(tex.map, tex.normal, { uCrema, uPour })), drink);
+  const surface = mesh(disc, own(cremaMaterial(tex.map, tex.normal, cupTop)), drink);
   surface.castShadow = false;
 
   // Bubbles crowd the wall, where the foam is thinnest.
@@ -147,6 +144,10 @@ export const createShot: PartFactory = (ctx) => {
     }
   }
   drink.add(bubbles);
+
+  const beaker = await createBeaker(ctx, w, tex);
+  group.add(beaker.group);
+  Object.assign(anchors, beaker.anchors);
 
   /* ---- Saucer and spoon ---- */
   {
@@ -341,53 +342,8 @@ export const createShot: PartFactory = (ctx) => {
       );
   };
 
-  /** Regular grid mesh rewritten each frame. Normals come from its own neighbours. */
-  const grid = (rows: number, cols: number, sheets = 1) => {
-    const stride = cols + 1;
-    const per = (rows + 1) * stride;
-    const pos = new THREE.BufferAttribute(new Float32Array(per * sheets * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    const nor = new THREE.BufferAttribute(new Float32Array(per * sheets * 3), 3).setUsage(THREE.DynamicDrawUsage);
-    const uv = new THREE.BufferAttribute(new Float32Array(per * sheets * 2), 2).setUsage(THREE.DynamicDrawUsage);
-    const idx: number[] = [];
-    for (let s = 0; s < sheets; s++) {
-      for (let i = 0; i < rows; i++) {
-        for (let j = 0; j < cols; j++) {
-          const a = s * per + i * stride + j, b = a + stride;
-          idx.push(a, a + 1, b, a + 1, b + 1, b);
-        }
-      }
-    }
-    const g = geo(new THREE.BufferGeometry());
-    g.setAttribute('position', pos);
-    g.setAttribute('normal', nor);
-    g.setAttribute('uv', uv);
-    g.setIndex(idx);
-    const P = pos.array as Float32Array, N = nor.array as Float32Array;
-    const flush = () => {
-      for (let s = 0; s < sheets; s++) {
-        for (let i = 0; i <= rows; i++) {
-          const up = s * per + Math.max(0, i - 1) * stride, dn = s * per + Math.min(rows, i + 1) * stride;
-          for (let j = 0; j <= cols; j++) {
-            const l = (j - 1 + cols) % cols, r = (j + 1) % cols;
-            const row = s * per + i * stride;
-            const a = (row + l) * 3, b = (row + r) * 3, c = (up + j) * 3, d = (dn + j) * 3;
-            const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2];
-            const vx = P[d] - P[c], vy = P[d + 1] - P[c + 1], vz = P[d + 2] - P[c + 2];
-            let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-            const q = 1 / (Math.hypot(nx, ny, nz) || 1);
-            nx *= q; ny *= q; nz *= q;
-            const o = (row + j) * 3;
-            N[o] = nx; N[o + 1] = ny; N[o + 2] = nz;
-          }
-        }
-      }
-      pos.needsUpdate = nor.needsUpdate = uv.needsUpdate = true;
-    };
-    return { g, P, UV: uv.array as Float32Array, stride, per, flush };
-  };
-
   const TR = high ? 64 : 44, TC = high ? 40 : 24;
-  const tail = grid(TR, TC);
+  const tail = tubeGrid(TR, TC);
   const tailMesh = mesh(tail.g, streamM, pour);
   tailMesh.frustumCulled = false;
   const cosT = Array.from({ length: TC + 1 }, (_, j) => Math.cos((j / TC) * Math.PI * 2));
@@ -399,7 +355,7 @@ export const createShot: PartFactory = (ctx) => {
     [1.2, 1.5, 72.0, 0.07], [1.9, 0.35, 71.6, 0.08], [1.45, -1.25, 72.2, 0.07], [0.95, 0.4, 72.35, 0.06], [0.8, -1.95, 72.5, 0.06],
   ];
   const SR = high ? 28 : 18, SC = high ? 8 : 6;
-  const strands = grid(SR, SC, ROOTS.length);
+  const strands = tubeGrid(SR, SC, ROOTS.length);
   const strandMesh = mesh(strands.g, streamM, pour);
   strandMesh.frustumCulled = false;
 
@@ -434,7 +390,14 @@ export const createShot: PartFactory = (ctx) => {
     [71.35, 0.12, 1.75, 0.08], [71.5, 1.9, 0.35, 0.08], [71.75, 0.1, -1.6, 0.075], [71.9, 1.45, -1.25, 0.07],
     [84.72, 0, 0, 0.12], [84.92, 0.02, 0, 0.12], [85.2, 0, 0, 0.125],
   ];
-  const drops = own(new THREE.InstancedMesh(beadGeo, streamM, DROPS.length + 1));
+  // A choked puck never makes a stream: these roots just drip, each at its own pace.
+  const SITES = 6;
+  const PACE = [0.4, 0.47, 0.36, 0.53, 0.43, 0.5];
+  // A gusher throws some of itself back up out of the glass.
+  const SPLASH = high ? 14 : 8;
+  // Which strands refuse to join when the water comes too fast, and where they lean.
+  const LOOSE = [0, 0.75, 0, 0, 0.6, 0.85, 0, 0, 0.5];
+  const drops = own(new THREE.InstancedMesh(beadGeo, streamM, DROPS.length + 1 + SITES * 2 + SPLASH));
   drops.frustumCulled = false;
   pour.add(drops);
   const M = new THREE.Matrix4();
@@ -487,26 +450,41 @@ export const createShot: PartFactory = (ctx) => {
       g.setAttribute('aCard', new THREE.Float32BufferAttribute([x, z, s, x, z, s, x, z, s, x, z, s], 3));
       return g;
     });
-    const m = mesh(mergeGeometries(cards), steamM, cup, false);
+    const m = mesh(mergeGeometries(cards), steamM, group, false);
     cards.forEach((c) => c.dispose());
     m.frustumCulled = false;
     m.renderOrder = 5;
     return m;
   })();
 
-  const updatePour = (f: Readonly<FrameState>, landing: number) => {
-    const t = f.t;
+  const decantStream = createDecantStream(w, streamM, high);
+  group.add(decantStream.group);
+
+  /**
+   * How easily water gets through this puck, whatever the pressure: about 0.2 by
+   * the book, 0.06 choked, 0.5 gushing. It holds steady right through the stop.
+   */
+  const ease = (f: Readonly<FrameState>) => (f.bar > 0.05 ? f.flow / f.bar : f.grind === 'fine' ? 0.06 : f.grind === 'coarse' ? 0.5 : 0.2);
+
+  /** `now` keeps time for everything that wobbles. pourT cannot: it waits just short of the stop on a long shot. */
+  const updatePour = (f: Readonly<FrameState>, landing: number, now: number) => {
+    const t = f.pourT;
     pour.visible = t > T0 && t < T1;
     if (!pour.visible) return;
-    uBlond.value = f.blond;
-    const D = mergeDepth(t), e = drawIn(t), R = cling(t), W = web(t);
+    const through = ease(f);
+    const slow = 1 - ss(0.085, 0.14, through);
+    const wild = ss(0.24, 0.5, through) * ss(0.8, 3, f.flow);
+    const dripping = slow > 0.5;
+    uBlond.value = lerp(f.blond * (1 - 0.7 * slow), 1, 0.5 * ss(0.24, 0.5, through));
+    const D = lerp(mergeDepth(t) + wild * 1.3, 14, slow), e = drawIn(t), R = cling(t) * lerp(1, 0.72, f.blond), W = web(t) * (1 - slow);
     const drop = UNDER - landing;
     const strength = Math.sqrt(clamp01(f.flow / 2.05));
     const gone = tailTop(t);
-    const phase = t * 0.55;
+    // The streaks travel with the coffee itself.
+    const phase = f.yieldG * 0.19;
 
     /* The cone and the single tail it draws into. */
-    tailMesh.visible = D < drop && gone < drop;
+    tailMesh.visible = !dripping && D < drop && gone < drop;
     if (tailMesh.visible) {
       const { P, UV } = tail;
       const start = Math.max(W > 0 ? 0 : D * 0.8, gone);
@@ -518,13 +496,14 @@ export const createShot: PartFactory = (ctx) => {
         const fall = Math.max(0, depth - D * 0.8);
         let thin = 0.3 * strength * Math.pow(1 + fall * 0.9, -0.27);
         // Surface tension beads the stream slightly on its way down.
-        thin *= 1 + 0.05 * Math.sin(depth * 2.6 - t * 17) * ss(1, 6, fall);
+        thin *= 1 + 0.05 * Math.sin(depth * 2.6 - now * 17) * ss(1, 6, fall);
+        thin *= 1 + wild * (0.2 * Math.sin(depth * 1.15 - now * 13.3 + 1) + 0.13 * Math.sin(depth * 2.9 - now * 21)) * ss(0, 2, fall);
         thin *= lerp(ss(0.7, 1.05, s), 1, W);
         if (gone > 0.05) thin *= ss(0, 0.5, depth - gone + 0.02);
         thin += 0.04 * strength * ss(drop - 0.18, drop, depth);
-        const swayK = ss(0, 7, fall) * 0.07;
-        const sx = Math.sin(t * 2.1 + depth * 0.35) * swayK;
-        const sz = Math.cos(t * 1.7 + depth * 0.31) * swayK;
+        const swayK = ss(0, 7, fall) * 0.07, lash = wild * ss(0, 6, fall) * 0.17;
+        const sx = Math.sin(now * 2.1 + depth * 0.35) * swayK + Math.sin(now * 7.3 - depth * 0.8) * lash;
+        const sz = Math.cos(now * 1.7 + depth * 0.31) * swayK + Math.cos(now * 6.1 - depth * 0.7) * lash;
         // With the basket cut open the cone is cut too: its near side is held at
         // the section plane, easing out to a whole round tail where it narrows.
         const limit = lerp(cone + thin, thin * ss(0.25, 1, s), f.cut);
@@ -532,8 +511,8 @@ export const createShot: PartFactory = (ctx) => {
         for (let j = 0; j <= TC; j++) {
           const c = cosT[j], sn = sinT[j];
           const a = (j / TC) * Math.PI * 2;
-          const lobe = 1 + 0.1 * Math.sin(a * 3 + t * 0.7) + 0.07 * Math.sin(a * 5 - t * 0.9 + 1.3) + 0.035 * Math.sin(a * 11 + 0.6 + t * 0.4);
-          const r = Math.hypot(cone * lobe, thin * (1 + 0.06 * Math.sin(a * 2 + depth * 1.1 - t * 3)));
+          const lobe = 1 + (1 + 1.5 * wild) * (0.1 * Math.sin(a * 3 + now * 0.7) + 0.07 * Math.sin(a * 5 - now * 0.9 + 1.3)) + 0.035 * Math.sin(a * 11 + 0.6 + now * 0.4);
+          const r = Math.hypot(cone * lobe, thin * (1 + (0.06 + 0.16 * wild) * Math.sin(a * 2 + depth * 1.1 - now * 3)));
           const o = (i * tail.stride + j) * 3;
           // A soft clamp, so the cut edge is a rounded lip and not a jagged crease.
           const h = c * r + limit, q0 = 0.05 + thin * 0.35;
@@ -549,26 +528,38 @@ export const createShot: PartFactory = (ctx) => {
     }
 
     /* Separate strands, drawn together as the merge point climbs. */
-    strandMesh.visible = t > 71.5 && t < 84.5;
+    strandMesh.visible = t > 71.5 && t < (dripping ? 84.9 : 84.5);
     if (strandMesh.visible) {
       const { P, UV } = strands;
       for (let n = 0; n < ROOTS.length; n++) {
-        const [rx, rz, t0, r0] = ROOTS[n];
+        const [rx, rootZ, t0, r0] = ROOTS[n];
+        // In a ruined puck nothing comes through the dry side: the strands crowd under the gap.
+        const rz = lerp(rootZ, -1.1 + rootZ * 0.4, Math.min(1, f.channel * 1.2));
         const age = Math.max(0, t - t0);
+        const loose = LOOSE[n] * wild;
         // Hangs, stretches, then lets go.
         const reach = 0.12 * ss(0, 0.3, age) + age * 0.7 + 28 * Math.max(0, age - 0.25) ** 2;
-        const end = Math.min(reach, drop, D * 0.97);
-        const falling = reach < Math.min(drop, D);
+        let end = Math.min(reach, drop, loose > 0 ? drop : D * 0.97);
+        let falling = reach < Math.min(drop, D);
         const pull = lerp(1, R / 2.05, ss(74, 76, t));
-        const wide = r0 * ss(0, 0.25, age) * lerp(1, 0.72, W) * lerp(0.4, 1, strength);
+        let wide = r0 * ss(0, 0.25, age) * lerp(1, 0.72, W) * lerp(0.4, 1, strength) * (1 + 0.5 * loose);
+        if (dripping) {
+          // The thread each drop pulls out of the basket before it snaps.
+          const beat = n < SITES ? (((now + n * 0.37) / PACE[n]) % 1) * PACE[n] : 1;
+          end = Math.min(end, beat < 0.17 ? 0.16 + 0.5 * G * beat * beat : 0.12 + 0.26 * ss(0.17, 0.5, beat));
+          wide *= beat < 0.17 ? lerp(1.3, 0.6, beat / 0.17) : 1.3;
+          wide *= 1 - ss(84.3, 84.9, t);
+          falling = false;
+        }
         for (let i = 0; i <= SR; i++) {
           const k = i / SR;
           // While it hangs free, spend the samples on the round drop at the tip.
           const depth = falling ? end * (1 - (1 - k) ** 2) : end * (k * 0.35 + k * k * 0.65);
-          const g = Math.pow(Math.max(0, 1 - depth / D), e) * pull;
-          const wob = 0.03 * Math.sin(t * 3 + n * 2 + depth * 1.3) * ss(0, 3, depth);
+          const g = Math.max(Math.pow(Math.max(0, 1 - depth / D), e) * pull, loose * (0.72 - 0.02 * depth));
+          const wob = (0.03 + 0.14 * loose) * Math.sin(now * (3 + 4 * loose) + n * 2 + depth * lerp(1.3, 0.6, loose)) * ss(0, 3, depth);
+          const lean = dripping ? lerp(1, 0.3, ss(0, 8, depth)) : g, sway = dripping ? 0 : wob;
           let r = wide * (1 + 1.3 * Math.exp(-depth / 0.13)) * Math.pow(1 + depth, -0.14);
-          r *= 1 + 0.16 * Math.sin(depth * 5 - t * 20 + n) * ss(0.4, 3, depth) * (1 - W);
+          r *= 1 + 0.16 * Math.sin(depth * 5 - now * 20 + n) * ss(0.4, 3, depth) * Math.max(1 - W, loose * 1.6);
           if (falling) {
             // A heavy round drop leads each strand down.
             const tip = (end - depth) / (wide * 2.6 + 1e-4);
@@ -577,9 +568,9 @@ export const createShot: PartFactory = (ctx) => {
           for (let j = 0; j <= SC; j++) {
             const a = (j / SC) * Math.PI * 2;
             const v = n * strands.per + i * strands.stride + j;
-            P[v * 3] = rx * g + Math.cos(a) * r + wob;
+            P[v * 3] = rx * lean + Math.cos(a) * r + sway;
             P[v * 3 + 1] = UNDER - depth;
-            P[v * 3 + 2] = rz * g + Math.sin(a) * r;
+            P[v * 3 + 2] = rz * lean + Math.sin(a) * r;
             UV[v * 2] = (j / SC) * 0.25 + n * 0.137;
             UV[v * 2 + 1] = depth * 0.09 - phase + n * 0.31;
           }
@@ -597,7 +588,7 @@ export const createShot: PartFactory = (ctx) => {
         M.makeScale(0, 0, 0);
       } else {
         const lean = 0.3 * ss(72.2, 74.2, t);
-        const pulse = 1 + 0.1 * Math.sin(t * (1.6 + b.life) + b.life * 40);
+        const pulse = 1 + 0.1 * Math.sin(now * (1.6 + b.life) + b.life * 40);
         const r = b.s * grow * pulse * fade * lerp(1, 0.78, ss(74, 76, t));
         M.makeScale(r, r * (1.05 + 0.35 * grow * b.life), r).setPosition(lerp(b.x, b.tx, lean * b.life), UNDER - r * 0.35, lerp(b.z, b.tz, lean * b.life));
       }
@@ -622,6 +613,33 @@ export const createShot: PartFactory = (ctx) => {
     const hang = 0.15 * ss(84.4, 84.6, t) * (1 - ss(85.1, 85.55, t));
     M.makeScale(hang * 1.3, hang, hang * 1.3).setPosition(0, UNDER - hang * 0.3, 0);
     drops.setMatrixAt(DROPS.length, M);
+
+    let slot = DROPS.length + 1;
+    for (let n = 0; n < SITES; n++) {
+      const [rx, rz, t0] = ROOTS[n];
+      const beat = (((now + n * 0.37) / PACE[n]) % 1) * PACE[n];
+      for (let k = 0; k < 2; k++) {
+        const age = beat + k * PACE[n], depth = 0.16 + 0.5 * G * age * age;
+        // Only drops that let go while there was still pressure behind them.
+        const real = dripping && t - age > t0 + 0.2 && t - age < 84.5 && depth < drop;
+        if (!real) M.makeScale(0, 0, 0);
+        else {
+          const r = 0.13 + 0.02 * Math.sin(n * 7.1), lean = lerp(1, 0.3, ss(0, 8, depth));
+          M.makeScale(r, r * (1.15 + 0.9 * Math.exp(-age * 7)), r).setPosition(rx * lean, UNDER - depth, rz * lean);
+        }
+        drops.setMatrixAt(slot++, M);
+      }
+    }
+    for (let i = 0; i < SPLASH; i++) {
+      const pace = 0.3 + 0.05 * (i % 4), x = now / pace + i * 0.618;
+      const n = Math.floor(x), age = (x - n) * pace;
+      const a = n * 2.4 + i * 1.7, v = 17 + 7 * Math.sin(n * 5.3 + i);
+      const hop = v * age - 0.5 * G * age * age, d = 0.45 + age * (3 + 1.4 * Math.sin(n * 3.1 + i * 2));
+      const r = hop > 0 && t > 73.4 && t < 84.2 ? wild * (0.032 + 0.018 * Math.sin(n + i * 3)) : 0;
+      if (r <= 0) M.makeScale(0, 0, 0);
+      else M.makeScale(r, r, r).setPosition(Math.cos(a) * d, landing + hop, Math.sin(a) * d);
+      drops.setMatrixAt(slot++, M);
+    }
     drops.instanceMatrix.needsUpdate = true;
   };
 
@@ -630,36 +648,45 @@ export const createShot: PartFactory = (ctx) => {
     anchors,
     update(f) {
       const t = f.t;
+      // Runs with the shot, then with the film: never stands still while coffee moves.
+      const now = 65.73 + f.shotSec / 1.5 + Math.max(0, f.pourT - 84);
+      const pale = 0.8 * ss(0.24, 0.5, ease(f));
       applyPose(cup, f.cup);
-      const level = surfaceOf(f);
+      beaker.update(f, pale);
+      const { state } = beaker;
+
+      const share = landed(t), rate = pourRate(t - 0.1);
+      const level = levelOf(state.cupCoffee + state.cupCrema);
       const r = innerR(level) + 0.015;
-      drink.visible = f.yieldG > 0.02;
+      drink.visible = share > 0.002;
       drink.position.y = level;
-      // The surface keeps moving for a moment after the cup is carried and set down.
-      const carry = 0.035 * Math.sin((t - 86.4) * 6) * ss(86.4, 86.9, t) * (1 - ss(88, 88.4, t));
-      const settle = t > 88.4 ? 0.03 * Math.sin((t - 88.4) * 11) * Math.exp(-(t - 88.4) * 2.4) : 0;
-      drink.rotation.set(carry * 0.6, 0, carry + settle);
+      // It rocks while the stream lands, and for a moment after.
+      const rock = 0.022 * Math.sin((t - 93) * 11) * (t < 95.7 ? clamp01(rate * 3) : 0) + (t > 95.4 ? 0.02 * Math.sin((t - 93) * 11) * Math.exp(-(t - 95.4) * 2) : 0);
+      drink.rotation.set(rock * 0.6, 0, rock);
       drink.scale.set(r, 1, r);
-      uCrema.value = f.crema;
-      uPour.value = clamp01(f.flow / 1.6);
-      // Keep the foam at real scale while the disc widens, and let the pour stir it.
-      const rep = (r * 2) / CREMA_TILE;
-      const spin = f.yieldG * 0.022;
-      tex.map.repeat.set(rep, rep);
-      tex.normal.repeat.set(rep, rep);
-      tex.map.rotation = tex.normal.rotation = spin;
-      bubbles.visible = f.crema > 0.25;
-      const bs = ss(0.25, 0.8, f.crema);
-      bubbles.scale.set(1, bs * r, 1);
+      // Poured crema arrives torn: streaks and islands with dark coffee between them.
+      cupTop.uCrema.value = 0.69 * f.crema * ss(0.02, 0.6, share);
+      cupTop.uPour.value = clamp01(rate * 2.4);
+      cupTop.uSize.value = r;
+      cupTop.uSpin.value = 0.9 + share * 1.3;
+      cupTop.uSwirl.value = 0.42 * ss(0.1, 1, share);
+      cupTop.uPale.value = pale;
+      bubbles.visible = share > 0.1;
+      bubbles.scale.set(1, ss(0.1, 0.7, share) * r, 1);
       bubbles.position.y = 0.03;
 
       drawScreen(Math.floor(f.shotSec + 1e-4), Math.round(f.yieldG * 10));
-      updatePour(f, f.cup.pos.y + level);
+      updatePour(f, state.surface, now);
+      if (t > 90) uBlond.value = lerp(0.42, 0.8, pale);
+      decantStream.update(f, state.lip, f.cup.pos.y + level, f.coffeeMl + f.cremaMl, state.slope);
 
-      steam.position.y = level + 0.1;
-      steamU.uT.value = t;
-      steamU.uA.value = 0.62 * ss(73.5, 80, t);
-      steam.visible = t > 73.5;
+      // One plume, which follows the coffee from the glass to the cup.
+      const inCup = t > 93.6;
+      if (inCup) steam.position.set(f.cup.pos.x, f.cup.pos.y + level + 0.1, f.cup.pos.z);
+      else steam.position.set(beaker.group.position.x, state.surface + 0.1, beaker.group.position.z);
+      steamU.uT.value = now;
+      steamU.uA.value = inCup ? 0.62 * ss(94.4, 97.4, t) : 0.4 * ss(73.5, 80, f.pourT) * (1 - ss(91.9, 92.9, t));
+      steam.visible = steamU.uA.value > 0.003;
     },
     dispose: w.dispose,
   };
