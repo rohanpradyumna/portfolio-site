@@ -5,7 +5,7 @@ import { useRef, useCallback, useEffect } from 'react';
 // Global audio context reference
 let globalAudioContext: AudioContext | null = null;
 
-function getAudioContext(): AudioContext {
+export function getAudioContext(): AudioContext {
   if (!globalAudioContext) {
     globalAudioContext = new (window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();

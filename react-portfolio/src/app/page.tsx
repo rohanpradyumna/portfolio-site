@@ -8,6 +8,7 @@ import { CardStack } from '@/components/cards';
 import { Modal, StoicWisdomModal, AIShowcaseModal, UmdRoll } from '@/components/modals';
 import { WorkDesktop } from '@/components/experience/WorkDesktop';
 import { HatRack } from '@/components/hats/HatRack';
+import { EspressoFilm, preloadEspresso } from '@/components/espresso';
 import { EqBars } from '@/components/ui/EqBars';
 import { FixedCTA } from '@/components/ui/FixedCTA';
 import { DesktopStickers, Stage, MobileDragCanvas } from '@/components/layouts';
@@ -29,6 +30,7 @@ type ModalType =
   | 'portrait'
   | 'work'
   | 'hats'
+  | 'espresso'
   | 'stoic'
   | null;
 
@@ -139,11 +141,18 @@ export default function Home() {
     };
   }, []);
 
+  const aiOpenRef = useRef(false);
+  useEffect(() => {
+    aiOpenRef.current = aiModalOpen;
+  }, [aiModalOpen]);
+
   // Easter egg: type "ai" to show AI showcase modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Ignore if in input field
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      // Or while a full-screen takeover would hide it.
+      if (modal !== null) return;
 
       const newSequence = (keySequence + e.key.toLowerCase()).slice(-2);
       setKeySequence(newSequence);
@@ -156,7 +165,7 @@ export default function Home() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [keySequence]);
+  }, [keySequence, modal]);
 
   // Portrait sizes (~23% larger than the original 170 x 255 base)
   const portraitW = isMobile ? 120 : s(210);
@@ -278,6 +287,14 @@ export default function Home() {
     return { positions: positionsToObject(positionsArr), bbox: contentBox };
   }, [isMobile, scale, s, d, portraitW, portraitH]);
 
+  const pourQuote = useCallback(() => {
+    setStoicQuote((last) => {
+      const rest = STOIC_QUOTES.filter((q) => q !== last);
+      return rest[Math.floor(Math.random() * rest.length)];
+    });
+  }, []);
+  const espressoFailed = useCallback(() => setModal('stoic'), []);
+
   // Event handlers
   const handlers = useMemo(
     () => ({
@@ -305,13 +322,17 @@ export default function Home() {
       openWriting: () => (window.location.href = '/blog.html'),
       openWheel: () => (window.location.href = '/wheel'),
       openCouncil: () => (window.location.href = '/council'),
+      // The film ends on the quote. If it can't load, the quote still gets served.
       brewCoffee: () => {
-        const randomQuote = STOIC_QUOTES[Math.floor(Math.random() * STOIC_QUOTES.length)];
-        setStoicQuote(randomQuote);
-        setModal('stoic');
+        pourQuote();
+        // On a slow connection they may have opened something else by now: leave it be.
+        return preloadEspresso().then(
+          () => setModal((open) => open ?? (aiOpenRef.current ? null : 'espresso')),
+          () => setModal((open) => open ?? (aiOpenRef.current ? null : 'stoic'))
+        );
       },
     }),
-    [togglePlay]
+    [togglePlay, pourQuote]
   );
 
   const closeModal = useCallback(() => {
@@ -672,7 +693,12 @@ export default function Home() {
         }}
       />
 
-      {/* Stoic Wisdom Modal */}
+      {/* Bean to espresso in 3D (rendered outside the Stage) */}
+      {modal === 'espresso' && (
+        <EspressoFilm open onClose={closeModal} quote={stoicQuote} onReplay={pourQuote} onFail={espressoFailed} />
+      )}
+
+      {/* The quote on its own, when the film can't play */}
       <StoicWisdomModal open={modal === 'stoic'} onClose={closeModal} quote={stoicQuote} />
 
       {/* AI Showcase Easter Egg Modal */}

@@ -1,0 +1,607 @@
+/* The espresso film: one full-bleed canvas, a paper caption card, a scrubber.
+   Everything in the HUD is sized in em off .hud, so it grows with the screen. */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  overflow: hidden;
+  background: #e2d3b8;
+  color: var(--ink);
+  animation: filmIn 260ms var(--ease-out) both;
+}
+
+@keyframes filmIn {
+  from {
+    opacity: 0;
+  }
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  opacity: 0;
+  transition: opacity 600ms var(--ease-out);
+}
+
+.canvas:active {
+  cursor: grabbing;
+}
+
+.ready .canvas {
+  opacity: 1;
+}
+
+/* Reduced motion: chapters swap with a short dip instead of a camera move. */
+.ready .canvas.dip {
+  opacity: 0;
+  transition-duration: 1ms !important;
+}
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-size: calc(16px * var(--u, 1));
+}
+
+.hud button,
+.hud [role='slider'] {
+  pointer-events: auto;
+}
+
+.overlay :focus-visible {
+  outline: 2px solid var(--accent-orange);
+  outline-offset: 3px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The wordmark stays where the board keeps it, on a scrap of paper so it reads over any shot. */
+@media (min-width: 769px) and (min-height: 501px), (min-width: 1025px) {
+  .mark {
+    border-radius: 6px;
+    background: var(--glass-paper);
+    box-shadow: 0 0 0 8px var(--glass-paper);
+  }
+}
+
+/* ---- Corner buttons ---- */
+.corner {
+  position: absolute;
+  top: max(1.25em, env(safe-area-inset-top));
+  right: max(1.5em, env(safe-area-inset-right));
+  display: flex;
+  gap: 0.5em;
+}
+
+.round {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75em;
+  height: 2.75em;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  font-size: inherit;
+  background: var(--glass-paper);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), background-color 140ms linear;
+}
+
+.round svg {
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.round:active {
+  transform: scale(0.95);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .round:hover {
+    background: var(--note-paper);
+  }
+}
+
+/* ---- Loading ---- */
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.9em;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: calc(28px * var(--u, 1));
+  color: var(--ink);
+  transition: opacity 300ms linear;
+}
+
+.loadTrack {
+  width: 6em;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(42, 37, 31, 0.16);
+  overflow: hidden;
+}
+
+.loadFill {
+  height: 100%;
+  background: var(--accent-coffee);
+  transform-origin: left;
+  transition: transform 200ms linear;
+}
+
+/* ---- Caption card ---- */
+.card {
+  position: absolute;
+  left: max(1.75em, env(safe-area-inset-left));
+  bottom: 6.4em;
+  width: 20.5em;
+  padding: 1.35em 1.5em 1.4em;
+  border-radius: 0.9em;
+  background: var(--note-paper);
+  box-shadow: var(--shadow-note);
+}
+
+.beat {
+  animation: beatIn 320ms var(--ease-out) both;
+}
+
+@keyframes beatIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 2.35em;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.body {
+  margin: 0.7em 0 0;
+  font-family: var(--font-sans);
+  font-size: 0.97em;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  text-wrap: pretty;
+}
+
+/* ---- Live figures ---- */
+.figures {
+  display: flex;
+  gap: 1.5em;
+  margin-top: 1em;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.figure b {
+  font-weight: 500;
+  font-size: 1.35em;
+  letter-spacing: -0.03em;
+}
+
+.figure span {
+  margin-left: 0.3em;
+  font-size: max(11px, 0.76em);
+  color: var(--ink-secondary);
+}
+
+.curve {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.8em;
+  overflow: visible;
+}
+
+.curve text {
+  font-family: var(--font-mono);
+  /* The chart scales with the card; the labels never drop under 11px. */
+  font-size: calc(11.5px / min(1, var(--u, 1)));
+  fill: var(--ink-secondary);
+}
+
+.ratio {
+  display: grid;
+  gap: 0.45em;
+  margin-top: 1.1em;
+  font-family: var(--font-mono);
+  font-size: max(11px, 0.8em);
+  color: var(--ink);
+}
+
+.ratioRow {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+
+.ratioBar {
+  height: 0.9em;
+  border-radius: 0.2em;
+  transform-origin: left;
+  animation: barIn 900ms var(--ease-out) 250ms both;
+}
+
+@keyframes barIn {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ---- Scrubber ---- */
+.controls {
+  position: absolute;
+  left: max(1.75em, env(safe-area-inset-left));
+  right: max(1.75em, env(safe-area-inset-right));
+  bottom: max(1.25em, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.35em 1.4em 0.35em 0.45em;
+  border-radius: 2.2em;
+  background: var(--glass-paper);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.controls .round {
+  background: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .controls .round:hover {
+    background: var(--note-paper);
+  }
+}
+
+.scrub {
+  position: relative;
+  flex: 1;
+  display: flex;
+  gap: 3px;
+  height: 2.75em;
+  margin-left: 0.6em;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+  border-radius: 4px;
+}
+
+.seg {
+  position: relative;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(42, 37, 31, 0.17);
+  overflow: hidden;
+  transition: height 140ms var(--ease-out);
+}
+
+.scrub:hover .seg {
+  height: 8px;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent-orange);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* ---- Callouts ---- */
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* A light line in a dark sleeve, so it shows on cream plaster and on black steel. */
+.lines line {
+  stroke: var(--note-paper);
+  stroke-width: 1.75;
+}
+
+.lines line:first-child {
+  stroke: rgba(42, 37, 31, 0.6);
+  stroke-width: 4;
+}
+
+.lines circle {
+  fill: var(--note-paper);
+  stroke: var(--ink);
+  stroke-width: 1.25;
+}
+
+.callout {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  max-width: 21em;
+  padding: 0.45em 0.8em;
+  border-radius: 0.5em;
+  background: var(--note-paper);
+  box-shadow: var(--shadow-note);
+  font-family: var(--font-mono);
+  font-size: max(12px, 0.88em);
+  line-height: 1.35;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* ---- Look-around hint ---- */
+.hint {
+  position: absolute;
+  top: 5.2em;
+  right: max(1.75em, env(safe-area-inset-right));
+  padding: 0.4em 0.75em;
+  border-radius: 0.5em;
+  background: var(--glass-paper);
+  font-family: var(--font-mono);
+  font-size: max(11px, 0.76em);
+  color: var(--ink);
+  animation: hintLife 5s linear 1s both;
+}
+
+@keyframes hintLife {
+  0%, 100% { opacity: 0; }
+  8%, 88% { opacity: 1; }
+}
+
+/* ---- Ending ---- */
+.quote {
+  margin: 1.1em 0 0;
+  padding-top: 1.1em;
+  border-top: 1px solid var(--reel-rule);
+  animation: beatIn 700ms var(--ease-out) both;
+}
+
+.quote p {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.45em;
+  line-height: 1.25;
+  text-wrap: pretty;
+}
+
+.quote cite {
+  display: block;
+  margin-top: 0.6em;
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 0.88em;
+  color: var(--ink-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin-top: 1.2em;
+}
+
+.action {
+  min-height: 2.75em;
+  padding: 0 1.1em;
+  border: none;
+  border-radius: 0.55em;
+  background: var(--paper-secondary);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.94em;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), background-color 140ms linear;
+}
+
+.action:active {
+  transform: scale(0.97);
+}
+
+.primary {
+  background: var(--accent-orange);
+  color: #fff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .action:hover {
+    background: var(--paper-depth);
+  }
+
+  .primary:hover {
+    background: #ad3c22;
+  }
+}
+
+@media (pointer: coarse) {
+  .round {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .action {
+    min-height: 44px;
+  }
+}
+
+/* ---- Phones ---- */
+@media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
+  .corner {
+    top: max(12px, env(safe-area-inset-top));
+    right: max(16px, env(safe-area-inset-right));
+  }
+
+  .card {
+    left: 16px;
+    right: 16px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    width: auto;
+    max-width: 28em;
+    margin-inline: auto;
+    padding: 16px 18px;
+  }
+
+  .title {
+    font-size: 1.85em;
+  }
+
+  .body {
+    margin-top: 0.5em;
+    font-size: 0.94em;
+    line-height: 1.42;
+  }
+
+  .figures {
+    margin-top: 0.6em;
+  }
+
+  .curve {
+    margin-top: 0.4em;
+  }
+
+  .controls {
+    left: 16px;
+    right: 16px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    gap: 0;
+    padding: 4px 16px 4px 4px;
+  }
+
+  .hint {
+    top: 68px;
+    right: 16px;
+  }
+
+  .quote p {
+    font-size: 1.25em;
+  }
+
+  .quote,
+  .actions {
+    margin-top: 0.8em;
+  }
+
+  .quote {
+    padding-top: 0.8em;
+  }
+}
+
+/* On its side: captions take a column on the left, the film keeps the rest. */
+@media (max-height: 500px) and (max-width: 1024px) and (orientation: landscape) {
+  .card {
+    right: auto;
+    left: max(16px, env(safe-area-inset-left));
+    width: max(36vw, 268px);
+    margin: 0;
+    max-height: calc(100% - 76px - 56px);
+    overflow-y: auto;
+    pointer-events: auto;
+    padding: 12px 14px;
+  }
+
+  .title {
+    font-size: 1.5em;
+  }
+
+  .body {
+    margin-top: 0.35em;
+    font-size: 0.82em;
+    line-height: 1.38;
+  }
+
+  .curve {
+    width: 86%;
+    margin-top: 0;
+  }
+
+  /* The chart shrinks here, so its labels grow to stay readable. */
+  .curve text {
+    font-size: 15px;
+  }
+
+  .figures {
+    margin-top: 0.2em;
+    font-size: 0.9em;
+  }
+
+  .controls {
+    left: max(16px, env(safe-area-inset-left));
+    right: max(16px, env(safe-area-inset-right));
+  }
+
+  .quote p {
+    font-size: 1.05em;
+  }
+
+  /* The body already says 1:2, and the buttons need the room. */
+  .ending .ratio {
+    display: none;
+  }
+
+  .ending .quote,
+  .ending .actions {
+    margin-top: 0.6em;
+    padding-top: 0;
+    border: none;
+  }
+
+  .ending .quote cite {
+    margin-top: 0.2em;
+  }
+
+  .ending .actions {
+    flex-wrap: nowrap;
+  }
+
+  .ending .action {
+    padding: 0 0.75em;
+    white-space: nowrap;
+    font-size: 0.82em;
+    min-height: 44px;
+  }
+}
+
+/* The shortest phones: the longest quote needs the caption's room. */
+@media (max-height: 380px) and (max-width: 1024px) and (orientation: landscape) {
+  .ending .body {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .callout {
+    will-change: auto;
+  }
+
+  .hint {
+    display: none;
+  }
+}

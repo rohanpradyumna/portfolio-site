@@ -44,7 +44,7 @@ interface MobileDragCanvasProps {
     openWriting: () => void;
     openWheel: () => void;
     openCouncil: () => void;
-    brewCoffee: () => void;
+    brewCoffee: () => void | Promise<void>;
   };
 }
 

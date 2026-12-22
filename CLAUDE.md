@@ -62,17 +62,25 @@ In `page.tsx`, the `{ positions, bbox }` `useMemo` is the layout brain: it place
 
 ### Stickers
 
-`src/components/stickers/base/Sticker.tsx` is the draggable base (framer-motion `motion.div`, `drag`, momentum, magnetic grid snap at `GRID_SIZE=140`, tap-vs-drag discrimination via a `hasMoved` ref, z-index bumped directly on the DOM node to avoid re-renders, Web Audio tap sound + haptics). Specialized stickers in `stickers/specialized/` wrap it (`ImageSticker`, `PhotoSticker`, `WordSticker`, plus interactive ones like `AirPodsSticker`→music, `CoffeeMachineSticker`→stoic quote, `LaptopSticker`→experience takeover, `FolderSticker`→`/blog.html`).
+`src/components/stickers/base/Sticker.tsx` is the draggable base (framer-motion `motion.div`, `drag`, momentum, magnetic grid snap at `GRID_SIZE=140`, tap-vs-drag discrimination via a `hasMoved` ref, z-index bumped directly on the DOM node to avoid re-renders, Web Audio tap sound + haptics). Specialized stickers in `stickers/specialized/` wrap it (`ImageSticker`, `PhotoSticker`, `WordSticker`, plus interactive ones like `AirPodsSticker`→music, `CoffeeMachineSticker`→espresso film, `LaptopSticker`→experience takeover, `FolderSticker`→`/blog.html`).
 
 ### The experience takeover
 
 The laptop sticker opens `src/components/experience/ExperienceTakeover.tsx`, a **full-screen** panel (not the shared `Modal`) rendered as a sibling of `<main>`, outside the Stage. It reimplements the `Modal` a11y contract (focus trap, Escape to close, body scroll lock) and composes three data sources: `data/now.ts` (current-focus hero), `data/projects.ts` (trajectory list), and `data/skills.ts` (grouped capabilities). It replaced the older `WorkCardStack` carousel.
 
+### The espresso film
+
+The coffee machine sticker opens `src/components/espresso/EspressoFilm.tsx`, a 96 second three.js film from bean to cup, full-screen and outside the Stage. three.js loads only when someone presses brew (`preloadEspresso`), and with no WebGL the visitor gets `StoicWisdomModal` instead.
+
+- The picture is a pure function of time: `timeline.ts` turns a second into a `FrameState`, and every file in `parts/` draws from that alone. Never keep state between frames, or scrubbing breaks.
+- Shots are in `camera.ts`, captions and callouts in `copy.ts`, sound cues in `parts/audio-cues.ts`. Moving an action in `timeline.ts` means checking all three.
+- 1 unit is 1 cm. In dev, `window.__espresso` exposes the clock and the engine.
+
 ### Data, hooks, content
 
 - Card stack copy lives in **`src/data/cards.ts`** (`CARDS`), not in `CardStack.tsx`. Projects in `data/projects.ts`, stoic quotes in `data/quotes.ts`, the experience takeover's current-focus hero in `data/now.ts` and grouped capabilities in `data/skills.ts`. Cards use `minHeight` (not a fixed height), so over-long copy grows a card past its box and pokes out behind shorter stacked cards: keep bullets to ~1-2 lines.
 - `src/hooks/useAudio.ts` — tap sounds (Web Audio) + the background song player (`/assets/believer.mp3`). `useDimensions.ts` — viewport tracking + `DESIGN_W/H` + `useResponsive`.
-- Easter eggs: typing `ai` opens an AI showcase modal (key listener in `page.tsx`); the coffee machine "brews" a random stoic quote; the lego brick counts clicks.
+- Easter eggs: typing `ai` opens an AI showcase modal (key listener in `page.tsx`); the coffee machine plays the 3D espresso film and ends on a random stoic quote; the lego brick counts clicks.
 
 ## Writing / blog posts
 

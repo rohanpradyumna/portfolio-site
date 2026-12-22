@@ -53,7 +53,7 @@ interface DesktopStickersProps {
     openWriting: () => void;
     openWheel: () => void;
     openCouncil: () => void;
-    brewCoffee: () => void;
+    brewCoffee: () => void | Promise<void>;
   };
 }
 

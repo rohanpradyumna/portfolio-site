@@ -4,10 +4,12 @@ import React, { useState } from 'react';
 import { Sticker, StickerProps } from '../base/Sticker';
 import { useAudio } from '@/hooks/useAudio';
 import { useResponsive } from '@/hooks/useDimensions';
+import { preloadEspresso } from '@/components/espresso';
 import styles from './CoffeeMachineSticker.module.css';
 
 export interface CoffeeMachineStickerProps extends Omit<StickerProps, 'children' | 'onClick'> {
-  onBrew?: () => void;
+  /** The machine keeps brewing until this settles. */
+  onBrew?: () => void | Promise<void>;
 }
 
 export function CoffeeMachineSticker({ onBrew, ...props }: CoffeeMachineStickerProps) {
@@ -19,11 +21,13 @@ export function CoffeeMachineSticker({ onBrew, ...props }: CoffeeMachineStickerP
     if (brewing) return;
     setBrewing(true);
     playBrewSound();
+    // The brew animation is the loading screen.
+    preloadEspresso().catch(() => {});
 
-    setTimeout(() => {
+    setTimeout(async () => {
+      await onBrew?.();
       setBrewing(false);
-      onBrew?.();
-    }, 2200);
+    }, 1400);
   };
 
   return (
