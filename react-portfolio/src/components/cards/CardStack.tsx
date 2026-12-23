@@ -1,317 +1,88 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { animate, motion, useMotionValue, PanInfo, TargetAndTransition } from 'framer-motion';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { animate, motion, useMotionValue, useTransform, type MotionValue, type PanInfo } from 'framer-motion';
 import { CARDS } from '@/data/cards';
 import { useResponsive, useCardDimensions } from '@/hooks/useDimensions';
 import { useAudio } from '@/hooks/useAudio';
 import { useMotion } from '@/hooks/useMotion';
 import { CardBody } from './CardBody';
+import { cardPose, dragToTurn, turnVelocity, wrap, type DeckGeometry } from './deck';
 import styles from './CardStack.module.css';
 
-function getChevBtnStyle(isMobile: boolean): React.CSSProperties {
-  return {
-    background: 'rgba(245,242,232,0.08)',
-    border: '1px solid rgba(245,242,232,0.28)',
-    color: 'rgba(245,242,232,0.9)',
-    width: isMobile ? 40 : 32,
-    height: isMobile ? 40 : 32,
-    borderRadius: isMobile ? 20 : 16,
-    cursor: 'pointer',
-    fontSize: isMobile ? 20 : 18,
-    fontFamily: 'serif',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 0,
-    lineHeight: 1,
-    minWidth: 44,
-    minHeight: 44,
-  };
-}
-
-// Spring config for the static shadow pile behind the cards.
-const cardSpring = {
-  type: 'spring' as const,
-  stiffness: 400,
-  damping: 35,
-};
-
-// One timing family for every card that moves on a shuffle, so the throw, the
-// rise of the next card and the cards behind read as a single gesture.
-const stackSpring = { type: 'spring' as const, visualDuration: 0.25, bounce: 0 };
-const fade = { duration: 0.22, ease: 'linear' as const };
-const snapBack = { type: 'spring' as const, stiffness: 500, damping: 40 };
+// No bounce: an overshoot would nudge the next card off the pile and back.
+const deal = { type: 'spring' as const, visualDuration: 0.5, bounce: 0 };
+const settle = { type: 'spring' as const, visualDuration: 0.3, bounce: 0.12 };
 
 const DRAG_THRESHOLD = 80;
 const FLING_VELOCITY = 500;
-const THROW_TILT = 6;
-// Safety net: an exiting card is unmounted after this even if its animation
-// completion never reports (tab hidden, interrupted, etc).
-const EXIT_FALLBACK_MS = 700;
 
-type Dir = 1 | -1;
-type ExitInfo = { role: 'throw' | 'back'; dir: Dir; vx: number };
-
-// `pos` is an unwrapped counter (it can go negative or past CARDS.length), so
-// every card instance has a unique, ever-ordered key `n`. Rendering keys in
-// ascending order means React only ever inserts or removes card nodes, never
-// moves them: moving a node mid-animation drops framer's in-flight animations.
-type StackState = {
-  pos: number;
-  navigated: boolean;
-  exiting: Record<number, ExitInfo>;
-};
-
-const wrap = (n: number) => ((n % CARDS.length) + CARDS.length) % CARDS.length;
-
-function step(s: StackState, dir: Dir, vx: number): StackState {
-  const exiting = { ...s.exiting };
-  // Next throws the top card; prev slips the back card out as a new one lands on top.
-  if (dir === 1) exiting[s.pos] = { role: 'throw', dir, vx };
-  else exiting[s.pos + 2] = { role: 'back', dir, vx };
-  const pos = s.pos + dir;
-  // A card still on its way out that lands back in the window just retargets.
-  for (let n = pos; n < pos + 3; n++) delete exiting[n];
-  return { pos, navigated: true, exiting };
-}
-
-// How far a thrown card travels before it is gone: a keyboard or chevron press
-// gets a fixed distance, a fling goes further the harder it was thrown.
-function throwDistance(cardW: number, vx: number) {
-  return Math.min(cardW * 0.6 + Math.abs(vx) * 0.15, cardW * 1.25);
-}
-
-// Every target carries all five keys: framer animates a key that disappears
-// from `animate` back to its mount value, which would yank cards around.
-function stackTarget(stackPos: number, stackOffset: number) {
-  return {
-    x: 0,
-    rotate: 0,
-    scale: 1 - stackPos * 0.03,
-    y: stackPos * stackOffset,
-    opacity: stackPos === 0 ? 1 : stackPos === 1 ? 0.95 : stackPos === 2 ? 0.6 : 0,
-  };
-}
-
-type Release = 'next' | 'prev' | null;
-
-interface StackCardProps {
-  n: number;
-  cardIdx: number;
-  stackPos: number;
-  exit?: ExitInfo;
-  zIndex: number;
-  skipInitial: boolean;
+interface DeckCardProps {
+  index: number;
+  turn: MotionValue<number>;
+  pull: MotionValue<number>;
+  veil: MotionValue<number>;
+  isTop: boolean;
   isMobile: boolean;
-  reducedMotion: boolean;
-  cardW: number;
-  cardMinH: number;
-  cardPadding: string;
-  stackOffset: number;
-  onPrev: () => void;
-  onNext: () => void;
-  onRelease: (info: PanInfo) => Release;
-  onExitDone: (n: number) => void;
+  geo: DeckGeometry;
+  minHeight: number;
+  padding: string;
 }
 
-function StackCard({
-  n,
-  cardIdx,
-  stackPos,
-  exit,
-  zIndex,
-  skipInitial,
-  isMobile,
-  reducedMotion,
-  cardW,
-  cardMinH,
-  cardPadding,
-  stackOffset,
-  onPrev,
-  onNext,
-  onRelease,
-  onExitDone,
-}: StackCardProps) {
-  const card = CARDS[cardIdx];
-  const isTop = stackPos === 0 && !exit;
-  const x = useMotionValue(0);
-
-  const exiting = !!exit;
-  useEffect(() => {
-    if (!exiting) return;
-    const t = setTimeout(() => onExitDone(n), EXIT_FALLBACK_MS);
-    return () => clearTimeout(t);
-  }, [exiting, n, onExitDone]);
-
-  // Mount pose. Prev: the card comes back from the side next throws cards to
-  // (exit matches entry). Next: the new back card fades up from a notch deeper.
-  const initial = skipInitial
-    ? false
-    : reducedMotion
-      ? { ...stackTarget(stackPos, stackOffset), opacity: 0 }
-      : stackPos === 0
-        ? { ...stackTarget(0, stackOffset), x: -throwDistance(cardW, 0), rotate: -THROW_TILT, opacity: 0 }
-        : stackTarget(stackPos + 1, stackOffset);
-
-  let target: TargetAndTransition;
-  if (!exit) {
-    target = stackTarget(stackPos, stackOffset);
-  } else if (reducedMotion) {
-    target = {
-      ...stackTarget(exit.role === 'throw' ? 0 : 2, stackOffset),
-      opacity: 0,
-      transition: { default: { duration: 0 }, opacity: fade },
-    };
-  } else if (exit.role === 'throw') {
-    // Carry the fling: the card keeps going the way the hand sent it.
-    const side = -exit.dir;
-    target = {
-      ...stackTarget(0, stackOffset),
-      x: side * throwDistance(cardW, exit.vx),
-      rotate: side * THROW_TILT,
-      opacity: 0,
-      transition: {
-        default: stackSpring,
-        x: { ...stackSpring, velocity: exit.vx, restDelta: 1 },
-        opacity: fade,
-      },
-    };
-  } else {
-    target = {
-      ...stackTarget(3, stackOffset),
-      transition: { default: stackSpring, opacity: { ...fade, duration: 0.15 } },
-    };
-  }
-
-  const handleDragEnd = (_e: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    // A throw hands x to the exit target. Otherwise the card settles back to
-    // center: below threshold that is the "not quite" feedback, on prev it is
-    // the card sinking one notch as the previous card lands on top.
-    const release = onRelease(info);
-    if (release === 'next') return;
-    const spring = release === 'prev' ? stackSpring : snapBack;
-    animate(x, 0, reducedMotion ? { duration: 0 } : { ...spring, velocity: info.velocity.x });
-  };
+function DeckCard({ index, turn, pull, veil, isTop, isMobile, geo, minHeight, padding }: DeckCardProps) {
+  const pose = (t: number) => cardPose(index, t, geo);
+  const transform = useTransform([turn, pull], ([t, p]: number[]) => {
+    const c = pose(t);
+    const x = c.x + (isTop ? p : 0);
+    const tilt = c.tilt + (isTop ? p * 0.012 : 0);
+    return `perspective(1600px) translate3d(${x.toFixed(2)}px, ${c.y.toFixed(2)}px, 0) rotateY(${c.swing.toFixed(2)}deg) rotate(${tilt.toFixed(2)}deg) scale(${c.scale.toFixed(4)})`;
+  });
+  const zIndex = useTransform(turn, (t) => pose(t).z);
+  const haze = useTransform(turn, (t) => pose(t).haze);
+  const lift = useTransform(turn, (t) => pose(t).lift);
 
   return (
     <motion.div
-      initial={initial}
-      animate={target}
-      transition={reducedMotion ? { default: { duration: 0 }, opacity: fade } : stackSpring}
-      onAnimationComplete={(def) => {
-        if (exit && (def as { opacity?: number }).opacity === 0) onExitDone(n);
-      }}
-      style={{
-        x,
-        position: 'absolute',
-        left: '50%',
-        top: '50%',
-        translateX: '-50%',
-        translateY: '-50%',
-        width: cardW,
-        minHeight: cardMinH,
-        background: '#1a1a1a',
-        color: '#f5f2e8',
-        borderRadius: isMobile ? 14 : 18,
-        padding: cardPadding,
-        boxSizing: 'border-box',
-        boxShadow:
-          stackPos === 0
-            ? '0 25px 50px rgba(20,15,5,0.4), 0 12px 24px rgba(20,15,5,0.3), 0 0 0 1px rgba(255,255,255,0.05) inset'
-            : '0 10px 20px rgba(20,15,5,0.25)',
-        zIndex,
-        cursor: isTop ? 'grab' : 'default',
-        // Horizontal drags move the card, vertical ones still scroll the page on phones.
-        touchAction: 'pan-y',
-        display: 'flex',
-        flexDirection: 'column',
-        pointerEvents: isTop ? 'auto' : 'none',
-      }}
-      drag={isTop ? 'x' : false}
-      dragMomentum={false}
-      onDragEnd={handleDragEnd}
-      whileDrag={{ scale: 1.02, cursor: 'grabbing' }}
+      className={styles.card}
+      style={{ transform, zIndex, minHeight, padding, borderRadius: isMobile ? 14 : 18, pointerEvents: isTop ? 'auto' : 'none' }}
       role="group"
       aria-roledescription="slide"
-      aria-label={`Card ${cardIdx + 1} of ${CARDS.length}`}
+      aria-label={`Card ${index + 1} of ${CARDS.length}`}
       aria-hidden={!isTop}
       inert={!isTop}
     >
-      {/* Top chrome: prev / idx / next */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: isMobile ? 10 : 14,
-          marginBottom: isMobile ? 12 : 16,
-          fontFamily: 'var(--font-mono)',
-          fontSize: isMobile ? 11 : 12,
-          color: 'rgba(245,242,232,0.5)',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        <motion.button
-          onClick={(e) => {
-            e.stopPropagation();
-            onPrev();
-          }}
-          style={getChevBtnStyle(isMobile)}
-          whileHover={{ scale: 1.05, background: 'rgba(245,242,232,0.15)' }}
-          whileTap={{ scale: 0.95 }}
-          aria-label="Previous card"
-        >
-          ‹
-        </motion.button>
-        <span
-          style={{
-            whiteSpace: 'nowrap',
-            textAlign: 'center',
-            display: 'inline-block',
-            background: 'rgba(245,242,232,0.12)',
-            border: '1px solid rgba(245,242,232,0.24)',
-            padding: '6px 12px',
-            borderRadius: 20,
-            letterSpacing: '0.04em',
-            fontVariantNumeric: 'tabular-nums',
-          }}
-          aria-live="polite"
-        >
-          <span style={{ color: '#f2c230', fontWeight: 600 }}>
-            {String(cardIdx + 1).padStart(2, '0')}
+      <motion.span className={styles.lift} style={{ opacity: lift }} aria-hidden="true" />
+      <motion.div className={styles.face} style={{ opacity: veil }}>
+        {/* The look of the controls travels with the card. The real buttons stay put, in Controls. */}
+        <div className={styles.chrome} aria-hidden="true">
+          <span className={styles.chevron}>‹</span>
+          <span className={styles.count}>
+            <b>{String(index + 1).padStart(2, '0')}</b>&nbsp;/&nbsp;{String(CARDS.length).padStart(2, '0')}
           </span>
-          <span style={{ color: 'rgba(245,242,232,0.65)' }}>
-            &nbsp;/&nbsp;{String(CARDS.length).padStart(2, '0')}
-          </span>
-        </span>
-        <motion.button
-          onClick={(e) => {
-            e.stopPropagation();
-            onNext();
-          }}
-          style={getChevBtnStyle(isMobile)}
-          whileHover={{ scale: 1.05, background: 'rgba(245,242,232,0.15)' }}
-          whileTap={{ scale: 0.95 }}
-          aria-label="Next card"
-        >
-          ›
-        </motion.button>
-      </div>
-
-      <CardBody card={card} isMobile={isMobile} />
+          <span className={styles.chevron}>›</span>
+        </div>
+        <CardBody card={CARDS[index]} isMobile={isMobile} />
+      </motion.div>
+      <motion.span className={styles.haze} style={{ opacity: haze }} aria-hidden="true" />
     </motion.div>
   );
 }
 
 export function CardStack() {
-  const [stack, setStack] = useState<StackState>({ pos: 0, navigated: false, exiting: {} });
-  const { pos } = stack;
+  // Which card is on top. It never wraps, so every step has a direction.
+  const [pos, setPos] = useState(0);
+  const target = useRef(0);
+  /** Where the deck is right now, in cards. Every card's pose is a function of this alone. */
+  const turn = useMotionValue(0);
+  /** Rubber-band offset of the top card when it is dragged to the right. */
+  const pull = useMotionValue(0);
+  const veil = useMotionValue(1);
 
   const { isMobile } = useResponsive();
   const { cardW, cardH, cardMinH, cardPadding } = useCardDimensions();
   const { playShuffleSound, triggerHaptic } = useAudio();
   const { reducedMotion } = useMotion();
+  const geo: DeckGeometry = { count: CARDS.length, width: cardW, drop: 6 };
 
   // First-visit swipe hint (mobile only, once ever, respects reduced motion).
   const [showSwipeHint, setShowSwipeHint] = useState(false);
@@ -325,71 +96,60 @@ export function CardStack() {
     return () => clearTimeout(t);
   }, [isMobile, reducedMotion]);
 
-  // No lock: every press or fling advances immediately, even mid-throw.
-  const next = useCallback(
-    (vx = 0) => {
+  // No lock: another press mid-turn just moves the target, and the spring carries on.
+  const go = useCallback(
+    (dir: 1 | -1, velocity?: number) => {
       playShuffleSound();
       if (isMobile) triggerHaptic(15);
-      setStack((s) => step(s, 1, vx));
-    },
-    [playShuffleSound, isMobile, triggerHaptic]
-  );
-
-  const prev = useCallback(
-    (vx = 0) => {
-      playShuffleSound();
-      if (isMobile) triggerHaptic(15);
-      setStack((s) => step(s, -1, vx));
-    },
-    [playShuffleSound, isMobile, triggerHaptic]
-  );
-
-  const handleRelease = useCallback(
-    (info: PanInfo): Release => {
-      const velocity = info.velocity.x;
-      const offset = info.offset.x;
-      if (offset < -DRAG_THRESHOLD || velocity < -FLING_VELOCITY) {
-        next(Math.min(velocity, 0));
-        return 'next';
+      target.current += dir;
+      setPos(target.current);
+      if (reducedMotion) {
+        turn.jump(target.current);
+        pull.jump(0);
+        veil.jump(0.2);
+        animate(veil, 1, { duration: 0.2, ease: 'linear' });
+        return;
       }
-      if (offset > DRAG_THRESHOLD || velocity > FLING_VELOCITY) {
-        prev(Math.max(velocity, 0));
-        return 'prev';
-      }
-      return null;
+      animate(turn, target.current, velocity === undefined ? deal : { ...deal, velocity });
+      animate(pull, 0, deal);
     },
-    [next, prev]
+    [playShuffleSound, isMobile, triggerHaptic, reducedMotion, turn, pull, veil]
   );
+  const next = useCallback(() => go(1), [go]);
+  const prev = useCallback(() => go(-1), [go]);
 
-  const handleExitDone = useCallback((n: number) => {
-    setStack((s) => {
-      if (!(n in s.exiting)) return s;
-      const exiting = { ...s.exiting };
-      delete exiting[n];
-      return { ...s, exiting };
-    });
-  }, []);
-
-  // The chevron that was pressed sits on the card that just left (now inert), so
-  // focus would drop to the page. Hand it to the same chevron on the new top card.
-  const containerRef = useRef<HTMLDivElement>(null);
-  const pendingFocus = useRef<'Previous' | 'Next' | null>(null);
-  const goPrev = useCallback(() => {
-    pendingFocus.current = 'Previous';
-    prev();
-  }, [prev]);
-  const goNext = useCallback(() => {
-    pendingFocus.current = 'Next';
-    next();
-  }, [next]);
-  useEffect(() => {
-    const label = pendingFocus.current;
-    if (!label) return;
-    pendingFocus.current = null;
-    containerRef.current
-      ?.querySelector<HTMLButtonElement>(`[role="group"]:not([inert]) [aria-label="${label} card"]`)
-      ?.focus({ preventScroll: true });
-  }, [pos]);
+  // Dragging left turns the deck by hand, 1:1 with the pointer. Dragging right
+  // gives a little and lets the previous card peek out from under the pile.
+  const holding = useRef(false);
+  const dragged = useRef(false);
+  const onPanStart = () => {
+    dragged.current = true;
+    holding.current = !reducedMotion && Math.abs(turn.get() - target.current) < 0.02;
+    if (holding.current) turn.stop();
+  };
+  const onPan = (_e: PointerEvent, info: PanInfo) => {
+    if (!holding.current) return;
+    const dx = info.offset.x;
+    turn.set(target.current + dragToTurn(dx, cardW));
+    pull.set(dx > 0 ? (dx * 90) / (dx + 160) : 0);
+  };
+  const onPanEnd = (_e: PointerEvent, info: PanInfo) => {
+    const { offset, velocity } = info;
+    const held = holding.current;
+    holding.current = false;
+    // The click that ends a drag arrives after this, and must not press anything.
+    setTimeout(() => (dragged.current = false), 0);
+    // Mostly vertical: that was a scroll.
+    const sideways = Math.abs(offset.x) > Math.abs(offset.y);
+    if (sideways && (offset.x < -DRAG_THRESHOLD || velocity.x < -FLING_VELOCITY)) {
+      go(1, held ? turnVelocity(offset.x, velocity.x, cardW) : undefined);
+    } else if (sideways && (offset.x > DRAG_THRESHOLD || velocity.x > FLING_VELOCITY)) {
+      go(-1);
+    } else if (held) {
+      animate(turn, target.current, settle);
+      animate(pull, 0, settle);
+    }
+  };
 
   // Keyboard navigation
   useEffect(() => {
@@ -404,21 +164,23 @@ export function CardStack() {
     return () => window.removeEventListener('keydown', onKey);
   }, [next, prev]);
 
-  const stackOffset = isMobile ? 6 : 10;
-
-  const mounted = Array.from(
-    new Set([pos, pos + 1, pos + 2, ...Object.keys(stack.exiting).map(Number)])
-  ).sort((a, b) => a - b);
-
+  const top = wrap(pos, CARDS.length);
   const animateEntrance = isMobile && !reducedMotion;
 
   return (
     <motion.div
-      ref={containerRef}
       className={styles.container}
       initial={animateEntrance ? { opacity: 0, y: 24 } : false}
       animate={animateEntrance ? { opacity: 1, y: 0 } : undefined}
       transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
+      onPanStart={onPanStart}
+      onPan={onPan}
+      onPanEnd={onPanEnd}
+      onClickCapture={(e) => {
+        if (!dragged.current) return;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
       style={{
         position: isMobile ? 'relative' : 'absolute',
         left: isMobile ? 'auto' : '50%',
@@ -434,55 +196,36 @@ export function CardStack() {
       aria-label="Card stack"
       aria-roledescription="carousel"
     >
-      {/* Pile of cards behind */}
-      {[5, 4, 3, 2, 1].map((n) => (
-        <motion.div
-          key={'shadow' + n}
-          animate={{
-            y: n * stackOffset,
-            scale: 1 - n * 0.018,
-            rotate: n * 0.3,
-          }}
-          transition={cardSpring}
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: n <= 2 ? '#232323' : '#1a1a1a',
-            borderRadius: isMobile ? 14 : 18,
-            opacity: n <= 2 ? 0.95 : 0.4 - n * 0.06,
-            boxShadow: n <= 2 ? '0 4px 12px rgba(0,0,0,0.15)' : 'none',
-            zIndex: -n,
-          }}
-        />
-      ))}
-
-      {mounted.map((n) => {
-        const exit = stack.exiting[n];
-        const stackPos = n - pos;
-        // Thrown cards stay above the new top card; the oldest throw stays highest.
-        const zIndex = exit ? (exit.role === 'throw' ? 110 + (pos - n) : 90) : 100 - stackPos;
-        return (
-          <StackCard
-            key={n}
-            n={n}
-            cardIdx={wrap(n)}
-            stackPos={stackPos}
-            exit={exit}
-            zIndex={zIndex}
-            skipInitial={!stack.navigated}
+      {/* One grid cell for every card, so they all share the tallest card's height. */}
+      <div className={`${styles.deck} ${isMobile ? styles.phone : ''}`}>
+        {CARDS.map((_, i) => (
+          <DeckCard
+            key={i}
+            index={i}
+            turn={turn}
+            pull={pull}
+            veil={veil}
+            isTop={i === top}
             isMobile={isMobile}
-            reducedMotion={reducedMotion}
-            cardW={cardW}
-            cardMinH={cardMinH}
-            cardPadding={cardPadding}
-            stackOffset={stackOffset}
-            onPrev={goPrev}
-            onNext={goNext}
-            onRelease={handleRelease}
-            onExitDone={handleExitDone}
+            geo={geo}
+            minHeight={cardMinH}
+            padding={cardPadding}
           />
-        );
-      })}
+        ))}
+        {/* The buttons never move, so quick presses always land and focus is never lost. */}
+        <div className={styles.controls} style={{ padding: cardPadding }}>
+          <div className={styles.chrome}>
+            <button type="button" className={styles.press} onClick={prev} aria-label="Previous card" />
+            <span className={styles.count} style={{ visibility: 'hidden' }} aria-hidden="true">
+              <b>01</b>&nbsp;/&nbsp;{String(CARDS.length).padStart(2, '0')}
+            </span>
+            <button type="button" className={styles.press} onClick={next} aria-label="Next card" />
+          </div>
+        </div>
+      </div>
+      <span className="sr-only" aria-live="polite">
+        {pos === 0 ? '' : `Card ${top + 1} of ${CARDS.length}`}
+      </span>
 
       {/* First-visit swipe hint: a chevron that sweeps left once, then never again */}
       {showSwipeHint && (

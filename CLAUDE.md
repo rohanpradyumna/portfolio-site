@@ -79,7 +79,8 @@ The coffee machine sticker opens `src/components/espresso/EspressoFilm.tsx`, a 1
 
 ### Data, hooks, content
 
-- Card stack copy lives in **`src/data/cards.ts`** (`CARDS`), not in `CardStack.tsx`. Projects in `data/projects.ts`, stoic quotes in `data/quotes.ts`, the experience takeover's current-focus hero in `data/now.ts` and grouped capabilities in `data/skills.ts`. Cards use `minHeight` (not a fixed height), so over-long copy grows a card past its box and pokes out behind shorter stacked cards: keep bullets to ~1-2 lines.
+- Card stack copy lives in **`src/data/cards.ts`** (`CARDS`), not in `CardStack.tsx`. Projects in `data/projects.ts`, stoic quotes in `data/quotes.ts`, the experience takeover's current-focus hero in `data/now.ts` and grouped capabilities in `data/skills.ts`. Every card shares the tallest card's height, so one over-long card grows the whole deck: keep bullets to ~1-2 lines.
+- The card deck (`src/components/cards/`): all cards stay mounted, and `deck.ts` works out each one's place from a single `turn` value, so going back is going forward in reverse. Never fade or unmount a card to move it. The real prev/next buttons sit still above the deck; the ones drawn on each card are only a picture.
 - `src/hooks/useAudio.ts` — tap sounds (Web Audio) + the background song player (`/assets/believer.mp3`). `useDimensions.ts` — viewport tracking + `DESIGN_W/H` + `useResponsive`.
 - Easter eggs: typing `ai` opens an AI showcase modal (key listener in `page.tsx`); the coffee machine plays the 3D espresso film and ends on a random stoic quote; the lego brick counts clicks.
 

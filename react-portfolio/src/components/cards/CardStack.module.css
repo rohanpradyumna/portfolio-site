@@ -1,4 +1,155 @@
 .container {
   position: relative;
-  will-change: transform;
+  /* Sideways drags turn the deck, vertical ones still scroll the page on phones. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.container:active {
+  cursor: grabbing;
+}
+
+.deck {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  transform: translate(-50%, -50%);
+  display: grid;
+}
+
+/* On phones the deck is in the flow, so the page makes room for the tallest card. */
+.phone {
+  position: relative;
+  left: auto;
+  top: auto;
+  transform: none;
+}
+
+.card {
+  grid-area: 1 / 1;
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  background: #1a1a1a;
+  color: #f5f2e8;
+  transform-origin: 50% 100%;
+  backface-visibility: hidden;
+  touch-action: pan-y;
+  box-shadow:
+    0 2px 5px rgba(20, 15, 5, 0.35),
+    0 8px 16px rgba(20, 15, 5, 0.16),
+    0 0 0 1px rgba(255, 255, 255, 0.13) inset;
+}
+
+.face {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The shadow grows by fading a second one in: animating box-shadow repaints. */
+.lift,
+.haze {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.lift {
+  box-shadow:
+    0 34px 70px rgba(20, 15, 5, 0.42),
+    0 14px 28px rgba(20, 15, 5, 0.28);
+}
+
+.haze {
+  background: #6b6054;
+}
+
+.chrome {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: rgba(245, 242, 232, 0.65);
+  white-space: nowrap;
+}
+
+.phone .chrome {
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.chevron,
+.press {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border-radius: 18px;
+}
+
+.chevron {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(245, 242, 232, 0.08);
+  border: 1px solid rgba(245, 242, 232, 0.28);
+  color: rgba(245, 242, 232, 0.9);
+  font-family: serif;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.count {
+  display: inline-block;
+  padding: 6px 12px;
+  border: 1px solid rgba(245, 242, 232, 0.24);
+  border-radius: 20px;
+  background: rgba(245, 242, 232, 0.12);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.count b {
+  color: #f2c230;
+  font-weight: 600;
+}
+
+.controls {
+  grid-area: 1 / 1;
+  z-index: 300;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.press {
+  pointer-events: auto;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 140ms ease,
+    transform 140ms var(--ease-out);
+}
+
+.press:active {
+  background: rgba(245, 242, 232, 0.2);
+  transform: scale(0.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .press:hover:not(:active) {
+    background: rgba(245, 242, 232, 0.1);
+  }
 }
