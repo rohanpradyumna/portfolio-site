@@ -13,7 +13,7 @@ export const CARDS: Card[] = [
       'PM at Yottaflex, building YottaBuilder: AI for the boring parts of dev',
       'Turn fuzzy AI asks into specs engineers can actually build',
       'Make "it feels better" measurable with evals',
-      'Hats on the rack, receipts on the laptop. Go poke them.',
+      'Hats on the rack, receipts under Experience. Go poke them.',
     ],
   },
   {

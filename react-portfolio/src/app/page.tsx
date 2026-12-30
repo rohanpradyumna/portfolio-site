@@ -2,16 +2,17 @@
 
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { useResponsive, DESIGN_W, DESIGN_H } from '@/hooks/useDimensions';
+import { useResponsive } from '@/hooks/useDimensions';
 import { useSongAudio } from '@/hooks/useAudio';
 import { CardStack } from '@/components/cards';
 import { Modal, StoicWisdomModal, AIShowcaseModal, UmdRoll } from '@/components/modals';
-import { WorkDesktop } from '@/components/experience/WorkDesktop';
+import { WorkDoors } from '@/components/work/WorkDoors';
 import { HatRack } from '@/components/hats/HatRack';
 import { EspressoFilm, preloadEspresso } from '@/components/espresso';
 import { EqBars } from '@/components/ui/EqBars';
 import { FixedCTA } from '@/components/ui/FixedCTA';
 import { DesktopStickers, Stage, MobileDragCanvas } from '@/components/layouts';
+import { COFFEE_MACHINE, DOORS, HUB } from '@/components/layouts/board';
 import { STOIC_QUOTES } from '@/data/quotes';
 import { StoicQuote } from '@/types';
 import { placeOrbital, resolveCluster, positionsToObject } from '@/utils/layoutEngine';
@@ -28,7 +29,6 @@ type ModalType =
   | 'coffee'
   | 'gym'
   | 'portrait'
-  | 'work'
   | 'hats'
   | 'espresso'
   | 'stoic'
@@ -37,7 +37,6 @@ type ModalType =
 export default function Home() {
   // Modal state
   const [modal, setModal] = useState<ModalType>(null);
-  const [workFocus, setWorkFocus] = useState<string | undefined>(undefined);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [stoicQuote, setStoicQuote] = useState<StoicQuote | null>(null);
   const [aiModalOpen, setAiModalOpen] = useState(false);
@@ -47,40 +46,6 @@ export default function Home() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     setMounted(true);
-  }, []);
-
-  // First visit only: the laptop ("what I've shipped") nudges once, a few seconds
-  // in view, to invite the first click. It counts as seen once it has played or
-  // the visitor has clicked something (they've found their way). A scroll is not
-  // a click, so phones still get it when the laptop scrolls into view.
-  const [nudge, setNudge] = useState(false);
-  useEffect(() => {
-    const KEY = 'pf_nudge_seen';
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    try {
-      if (localStorage.getItem(KEY)) return;
-    } catch {
-      return;
-    }
-    setNudge(true);
-    const done = () => {
-      try {
-        localStorage.setItem(KEY, '1');
-      } catch {}
-      setNudge(false);
-      cleanup();
-    };
-    // CSS modules hash the keyframe name, so match on the readable part.
-    const onAnimEnd = (e: AnimationEvent) => {
-      if (e.animationName.includes('stickerNudge')) done();
-    };
-    const cleanup = () => {
-      window.removeEventListener('click', done);
-      window.removeEventListener('animationend', onAnimEnd);
-    };
-    window.addEventListener('click', done);
-    window.addEventListener('animationend', onAnimEnd);
-    return cleanup;
   }, []);
 
   // Writing count drives the folder's "more to read" badge. Default to a sane
@@ -97,7 +62,7 @@ export default function Home() {
   }, []);
 
   // Responsive state
-  const { isMobile, scale, s, d } = useResponsive();
+  const { isMobile, s, d } = useResponsive();
 
   // Audio
   const { togglePlay, stop } = useSongAudio('/assets/believer.m4a');
@@ -176,12 +141,10 @@ export default function Home() {
   const { positions, bbox } = useMemo(() => {
     if (isMobile) return { positions: {}, bbox: null };
 
-    const cx = DESIGN_W / 2;
-    const cy = DESIGN_H / 2;
-    const cardW = Math.round(440 * scale);
-    const cardH = Math.round(320 * scale);
-
-    const config = { cx, cy, cardW, cardH };
+    const { cx, cy } = HUB;
+    // The ring is shaped around the deck and the doors under it, squeezed top and
+    // bottom: a wide screen has room at the sides, and none to spare in height.
+    const config = { cx, cy, cardW: HUB.w, cardH: 400 };
 
     // Gentle radial tightening: pull every orbital sticker slightly toward the
     // card so the cluster reads as one centered group rather than drifting to the
@@ -207,9 +170,8 @@ export default function Home() {
       { id: 'coffee', ...placeOrbital(22, od(235), s(80), s(86), 0, config) },
       { id: 'terrapin', ...placeOrbital(68, od(215), s(96), s(96), 0, config) },
       { id: 'headphones', ...placeOrbital(244, od(105), s(90), s(100), 0, config) },
-      { id: 'camera', ...placeOrbital(266, od(165), s(96), s(76), 0, config) },
+      { id: 'camera', ...placeOrbital(-37, od(150), s(96), s(76), 0, config) },
       { id: 'gym', ...placeOrbital(300, od(115), s(96), s(96), 0, config) },
-      { id: 'laptop', ...placeOrbital(-58, od(150), s(100), s(90), 0, config) },
       { id: 'folder', ...placeOrbital(122, od(160), s(100), s(80), 0, config) },
       { id: 'wheel', ...placeOrbital(-78, od(190), s(104), s(120), 0, config) },
       { id: 'council', ...placeOrbital(-24, od(120), s(116), s(116), 0, config) },
@@ -233,20 +195,15 @@ export default function Home() {
       headphones: [s(90), s(100)],
       camera: [s(96), s(81)],
       gym: [s(96), s(96)],
-      laptop: [s(100), s(90)],
       folder: [s(100), s(80)],
       wheel: [s(104), s(120)],
       council: [s(116), s(116)],
       hats: [s(110), s(124)],
     };
 
-    // Immovable obstacles: the center card and the bottom-left coffee machine
-    // (the latter is placed directly in DesktopStickers, not via placeOrbital).
-    const coffeeMachineBox = { x: 6, y: DESIGN_H - 180, w: s(107), h: s(135) };
-    const obstacles = [
-      { x: cx - cardW / 2, y: cy - cardH / 2, w: cardW, h: cardH },
-      coffeeMachineBox,
-    ];
+    // Immovable obstacles: the deck with the work doors under it, and the
+    // bottom-left coffee machine (placed directly in DesktopStickers).
+    const obstacles = [HUB, COFFEE_MACHINE];
 
     // Spread overlapping stickers apart with a breathing gap, keeping each near
     // its orbital home. Collision uses render sizes anchored at the orbital point.
@@ -260,7 +217,7 @@ export default function Home() {
 
     // Content bounding box (design space) the Stage uses to scale + center the
     // cluster to fill the viewport. Built from resolved render boxes + obstacles.
-    const boxes = [...resolved, coffeeMachineBox];
+    const boxes = [...resolved, COFFEE_MACHINE];
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const b of boxes) {
       minX = Math.min(minX, b.x);
@@ -285,7 +242,7 @@ export default function Home() {
     };
 
     return { positions: positionsToObject(positionsArr), bbox: contentBox };
-  }, [isMobile, scale, s, d, portraitW, portraitH]);
+  }, [isMobile, s, d, portraitW, portraitH]);
 
   const pourQuote = useCallback(() => {
     setStoicQuote((last) => {
@@ -314,10 +271,6 @@ export default function Home() {
         setModal('music');
       },
       terrapinFact: () => setModal('terrapin'),
-      openWork: () => {
-        setWorkFocus(undefined);
-        setModal('work');
-      },
       openHats: () => setModal('hats'),
       openWriting: () => (window.location.href = '/blog.html'),
       openWheel: () => (window.location.href = '/wheel'),
@@ -335,6 +288,15 @@ export default function Home() {
     [togglePlay, pourQuote]
   );
 
+  // /#brew (from the projects page) goes straight to the film. The hash is spent
+  // on arrival, so closing the film or reloading leaves a plain board.
+  const { brewCoffee } = handlers;
+  useEffect(() => {
+    if (window.location.hash !== '#brew') return;
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+    void brewCoffee();
+  }, [brewCoffee]);
+
   const closeModal = useCallback(() => {
     setModal(null);
     if (modal === 'music') {
@@ -345,7 +307,7 @@ export default function Home() {
 
   // Back closes whatever is open (a phone's swipe-back is how people dismiss a
   // sheet) instead of leaving the board. Opening an overlay adds one history
-  // entry; switching between overlays (hats -> work) reuses it.
+  // entry; switching between overlays reuses it.
   const overlayOpen = modal !== null || aiModalOpen;
   const ownsEntry = useRef(false);
   const closeAllRef = useRef(() => {});
@@ -485,30 +447,27 @@ export default function Home() {
                 <br />
                 building YottaBuilder
               </p>
-              <div
-                style={{
-                  fontSize: 12,
-                  color: 'var(--ink-secondary)',
-                  marginTop: 6,
-                }}
-              >
-                swipe to explore ›
-              </div>
+            </div>
+            <div style={{ position: 'relative', zIndex: 1, maxWidth: 520, margin: '20px auto 0', padding: '0 16px' }}>
+              <WorkDoors />
             </div>
             {/* Center card stack */}
             <CardStack />
             {/* Mobile: draggable pocket canvas below card */}
-            <MobileDragCanvas handlers={handlers} nudge={nudge} writingCount={writingCount} />
+            <MobileDragCanvas handlers={handlers} writingCount={writingCount} />
           </>
         ) : (
           // Desktop: fixed design canvas, uniformly scaled to fit the viewport
           <Stage bbox={bbox}>
+            {/* First in the DOM so the keyboard meets the work before the stickers. */}
+            <div style={{ position: 'absolute', left: DOORS.x, top: DOORS.y, width: DOORS.w, zIndex: 400 }}>
+              <WorkDoors />
+            </div>
             <DesktopStickers
               positions={positions}
               portraitW={portraitW}
               portraitH={portraitH}
               handlers={handlers}
-              nudge={nudge}
               writingCount={writingCount}
             />
             <CardStack />
@@ -680,18 +639,8 @@ export default function Home() {
         </div>
       </Modal>
 
-      {/* What I've shipped: Mac-style desktop takeover (rendered outside the Stage) */}
-      <WorkDesktop open={modal === 'work'} onClose={closeModal} initialProjectId={workFocus} />
-
       {/* What you get: the hat rack takeover (rendered outside the Stage) */}
-      <HatRack
-        open={modal === 'hats'}
-        onClose={closeModal}
-        onOpenProject={(id) => {
-          setWorkFocus(id);
-          setModal('work');
-        }}
-      />
+      <HatRack open={modal === 'hats'} onClose={closeModal} />
 
       {/* Bean to espresso in 3D (rendered outside the Stage) */}
       {modal === 'espresso' && (

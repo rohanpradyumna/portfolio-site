@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import React, { useRef, useLayoutEffect, useSyncExternalStore } from 'react';
 import { motion, PanInfo, useMotionValue, useReducedMotion, animate } from 'framer-motion';
 import { useAudio } from '@/hooks/useAudio';
 import { Position } from '@/types';
@@ -86,8 +86,6 @@ export interface StickerProps {
   snapBackHome?: boolean;
   /** Quiet mono chip naming what's inside; revealed on hover (real pointers only). */
   peekLabel?: string;
-  /** One small nudge a few seconds in, inviting the first click. */
-  nudge?: boolean;
 }
 
 export function Sticker({
@@ -108,7 +106,6 @@ export function Sticker({
   allowPageScroll = false,
   snapBackHome = false,
   peekLabel,
-  nudge = false,
 }: StickerProps) {
   // Use refs instead of state to avoid re-renders during drag
   const hasMoved = useRef(false);
@@ -124,33 +121,6 @@ export function Sticker({
   const reduceMotion = useReducedMotion();
   const enter = entrance === 'none' ? null : ENTRANCES[entrance];
   const grows = !!enter && enter.from < 1;
-
-  // The nudge only plays where it can be seen: about 2.5s into the visit if the
-  // sticker is already on screen (desktop), or shortly after it scrolls into view
-  // (phones, where it starts below the fold).
-  const [nudgeStarted, setNudgeStarted] = useState(false);
-  useEffect(() => {
-    const el = elementRef.current;
-    if (!nudge || !el) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        clearTimeout(timer);
-        if (!entry.isIntersecting) return;
-        timer = setTimeout(() => {
-          io.disconnect();
-          setNudgeStarted(true);
-        }, Math.max(400, 2500 - performance.now()));
-      },
-      { threshold: 0.6 }
-    );
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      clearTimeout(timer);
-    };
-  }, [nudge]);
-  const nudging = nudge && nudgeStarted;
 
   // framer-motion force-sets touch-action: none on drag-enabled elements,
   // overriding the style prop, so re-apply pan-y on the DOM node after every
@@ -288,12 +258,12 @@ export function Sticker({
         }
       }}
     >
-      {/* The entrance and the nudge live on this inner layer, so they never touch
+      {/* The entrance lives on this inner layer, so it never touches
           the outer element's drag x/y or its hover and press scale. A transform
           string (not the scale shorthand) lets framer hand it to WAAPI, which
           keeps the wave smooth while the page is still hydrating. */}
       <motion.div
-        className={`${styles.inner} ${nudging ? styles.nudge : ''}`}
+        className={styles.inner}
         initial={enter ? { opacity: 0, ...(grows && { transform: `scale(${enter.from})` }) } : false}
         animate={enter ? { opacity: 1, ...(grows && { transform: 'scale(1)' }) } : undefined}
         transition={

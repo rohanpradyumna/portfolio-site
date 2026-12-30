@@ -315,6 +315,30 @@ html {
 }
 
 /* ============================================================================
+   PAGES THAT SCROLL
+   The board locks the document; the work pages hand scrolling back to it, so the
+   keyboard, anchors and the browser's own scroll restore all just work.
+   ============================================================================ */
+
+html:has([data-scroll-page]) {
+  height: auto;
+  overflow: visible;
+  scroll-padding-top: 96px;
+}
+
+html:has([data-scroll-page]) body {
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-scroll-page]) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ============================================================================
    FOCUS VISIBLE (Accessibility)
    ============================================================================ */
 

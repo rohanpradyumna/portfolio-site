@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { Position } from '@/types';
-import { useResponsive, DESIGN_W, DESIGN_H } from '@/hooks/useDimensions';
+import { useResponsive } from '@/hooks/useDimensions';
 import { waveSlot, type StickerEntrance } from '@/components/stickers/base/Sticker';
 import {
   PhotoSticker,
@@ -10,7 +10,6 @@ import {
   WordSticker,
   EmailSticker,
   AirPodsSticker,
-  LaptopSticker,
   CameraSticker,
   PickleballSticker,
   FolderSticker,
@@ -19,10 +18,8 @@ import {
   CouncilSticker,
   HatRackSticker,
 } from '@/components/stickers';
+import { COFFEE_MACHINE, HUB } from './board';
 
-// The center card, in design space. The entrance wave spreads out from its edge.
-const CARD = { cx: DESIGN_W / 2, cy: DESIGN_H / 2, halfW: 220, halfH: 160 };
-const COFFEE_MACHINE = { x: 6, y: DESIGN_H - 180, w: 107, h: 135 };
 // Render boxes for the center math; anything unlisted is close enough to 100x100.
 const BOX: Record<string, [number, number]> = { tagPM: [117, 39], tagAI: [181, 39] };
 
@@ -32,8 +29,6 @@ interface DesktopStickersProps {
   positions: Record<string, Position>;
   portraitW: number;
   portraitH: number;
-  /** First visit: the laptop nudges once to invite the first click. */
-  nudge?: boolean;
   writingCount?: number;
   handlers: {
     openLinkedIn: () => void;
@@ -48,7 +43,6 @@ interface DesktopStickersProps {
     portraitClick: () => void;
     toggleMusic: () => void;
     terrapinFact: () => void;
-    openWork: () => void;
     openHats: () => void;
     openWriting: () => void;
     openWheel: () => void;
@@ -61,14 +55,13 @@ export function DesktopStickers({
   positions,
   portraitW,
   portraitH,
-  nudge = false,
   writingCount,
   handlers,
 }: DesktopStickersProps) {
   const { s } = useResponsive();
 
-  // Each sticker's place in the wave is its rank by gap to the card's edge, so
-  // the wave runs outward from the card and one far-flung sticker (the coffee
+  // Each sticker's place in the wave is its rank by gap to the hub's edge (the
+  // deck and the work doors), so the wave runs outward from the middle and one far-flung sticker (the coffee
   // machine) can't squash everyone else into the first beat.
   const wave = useMemo(() => {
     const boxes: Record<string, { x: number; y: number; w: number; h: number }> = {
@@ -81,8 +74,8 @@ export function DesktopStickers({
     }
     const gap = ({ x, y, w, h }: (typeof boxes)[string]) =>
       Math.hypot(
-        Math.max(0, Math.abs(x + w / 2 - CARD.cx) - CARD.halfW),
-        Math.max(0, Math.abs(y + h / 2 - CARD.cy) - CARD.halfH)
+        Math.max(0, Math.abs(x + w / 2 - HUB.cx) - HUB.w / 2),
+        Math.max(0, Math.abs(y + h / 2 - HUB.cy) - HUB.h / 2)
       );
     const order = Object.keys(boxes).sort((a, b) => gap(boxes[a]) - gap(boxes[b]));
     const slots: Record<string, Slot> = {};
@@ -243,16 +236,6 @@ export function DesktopStickers({
         onClick={handlers.terrapinFact}
         {...enter('terrapin')}
         peekLabel="go terps"
-      />
-
-      {/* My Work - Laptop sticker */}
-      <LaptopSticker
-        id="laptop"
-        initial={positions.laptop || { x: 0, y: 0, rot: 0 }}
-        zBase={8}
-        onClick={handlers.openWork}
-        {...enter('laptop')}
-        nudge={nudge}
       />
 
       {/* What you get - Hat rack sticker */}

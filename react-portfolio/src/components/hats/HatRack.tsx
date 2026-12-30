@@ -89,8 +89,6 @@ const restTilt = (id: HatId) => (HAT_LIST.findIndex((h) => h.id === id) % 2 === 
 interface HatRackProps {
   open: boolean;
   onClose: () => void;
-  /** Jump to a product window in "what I've shipped". */
-  onOpenProject: (projectId?: string) => void;
 }
 
 /** "What you get": put a hat on Rohan, the card shows what you get and the receipt. */
@@ -99,7 +97,7 @@ export function HatRack(props: HatRackProps) {
   return props.open ? <OpenRack {...props} /> : null;
 }
 
-function OpenRack({ open, onClose, onOpenProject }: HatRackProps) {
+function OpenRack({ open, onClose }: HatRackProps) {
   /** The hat the card describes. */
   const [hatId, setHatId] = useState<HatId | null>(null);
   /** The hat drawn on the head right now (empty while one is in the air). */
@@ -551,19 +549,9 @@ function OpenRack({ open, onClose, onOpenProject }: HatRackProps) {
                         <div className={styles.receipt}>
                           <p className={styles.kicker}>Receipt</p>
                           <p className={styles.receiptText}>{h.receipt}</p>
-                          {'projectId' in h.proof ? (
-                            <button
-                              type="button"
-                              className={styles.proof}
-                              onClick={() => 'projectId' in h.proof && onOpenProject(h.proof.projectId)}
-                            >
-                              {h.proof.label}
-                            </button>
-                          ) : (
-                            <a className={styles.proof} href={h.proof.href}>
-                              {h.proof.label}
-                            </a>
-                          )}
+                          <a className={styles.proof} href={h.proof.href}>
+                            {h.proof.label}
+                          </a>
                         </div>
                         <ul className={styles.skills}>
                           {h.skills.map((sk) => (
@@ -583,9 +571,9 @@ function OpenRack({ open, onClose, onOpenProject }: HatRackProps) {
               <a href="mailto:pradyumnarohan@gmail.com" className={styles.ctaPrimary}>
                 email me
               </a>
-              <button type="button" className={styles.ctaSecondary} onClick={() => onOpenProject()}>
-                see what I&apos;ve shipped
-              </button>
+              <a href="/experience" className={styles.ctaSecondary}>
+                see my experience
+              </a>
             </footer>
           </div>
         </div>

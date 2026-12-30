@@ -1,140 +1,102 @@
-import { Project } from '@/types';
+// Things Rohan has built, in the order they sit on the cutting mat at /projects.
+// Only link public repositories: check with `gh repo view <name>` first. A
+// project with nothing public to link to simply has no `links`.
 
-// Each entry is one app in the "what I've shipped" Dock, in Dock order.
-// Briefs stick to what's true and public: YottaBuilder is in stealth, so no
-// metrics there.
+export const GITHUB_URL = 'https://github.com/rohanpradyumna';
+const SITE_REPO = `${GITHUB_URL}/portfolio-site`;
+const SITE_SRC = `${SITE_REPO}/tree/main/react-portfolio/src`;
+
+export interface ProjectLink {
+  label: string;
+  href: string;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  /** What sort of thing it is, in a word or two. */
+  kind: string;
+  description: string;
+  stack: string[];
+  /** The live thing. Absent when there is nothing to open. */
+  live?: ProjectLink;
+  /** Its public source. */
+  code?: ProjectLink;
+  /** What is printed on the piece: a real screenshot, or the command that installs it. */
+  print: { image: string; alt: string } | { command: string };
+}
+
 export const PROJECTS: Project[] = [
   {
-    id: 'yotta',
-    name: 'YottaBuilder',
-    company: 'Yottaflex.ai',
-    monogram: 'YB',
-    subtitle: '@ Yottaflex.ai',
-    tagline: 'Turning requirements into production code',
-    color: '#d95f3e',
-    period: 'Current · stealth',
-    role: 'Product Manager & AI Consultant',
+    id: 'espresso',
+    name: 'Bean to cup',
+    kind: '3D film you play',
     description:
-      'An AI-powered SDLC platform that turns requirements into production code, moving agile teams from doers to reviewers. I shape the product, not the codebase.',
-    brief: {
-      problem:
-        'Agile teams spend most of their week typing code an AI could draft. The bottleneck has moved: it is knowing what to build and judging what comes back.',
-      owned:
-        'Product strategy and the roadmap. I translate messy, half-formed requirements into specs the system can actually build.',
-      call:
-        'Make people reviewers, not typists. AI writes the first draft, people own the judgment, and every roadmap call gets tested against that line.',
-      result:
-        'Still in stealth. Alongside the product, it is turning Yottaflex from a dev shop into an AI company.',
-    },
-    highlights: [
-      'Own product strategy and the roadmap for an AI-native SDLC platform',
-      'Translate vague, half-formed requirements into specs an AI can actually build',
-      'Drive the doers → reviewers shift, so teams ship by reviewing AI output instead of hand-typing it',
-    ],
-    techStack: ['LLMs', 'AI product', 'SDLC automation', 'Roadmapping'],
-    rotation: -2,
+      'A 106 second espresso film, from bean to cup. You tamp, open the paddle and stop the shot, and the coffee comes out the way you made it.',
+    stack: ['three.js', 'WebGL', 'Web Audio'],
+    live: { label: 'Brew one', href: '/#brew' },
+    code: { label: 'Code', href: `${SITE_SRC}/components/espresso` },
+    print: { image: '/assets/projects/espresso.webp', alt: 'A red 3D espresso machine pulling a shot on a wooden counter' },
   },
   {
-    id: 'nsp',
-    name: 'Voicebots & IVRs',
-    company: 'NSP Systems',
-    monogram: 'NS',
-    subtitle: '',
-    tagline: 'Making Fortune 500 chatbots actually work',
-    color: '#8e5ba6',
-    period: 'Consulting · 2023-2024',
-    role: 'AI Consultant',
-    description:
-      'Consulted on Fortune 500 conversational AI programs: RLHF strategy, evals, and governance for voicebots and IVRs, plus AI-native POCs that grew into production-scale projects.',
-    brief: {
-      problem:
-        'Fortune 500 voicebots and IVRs that technically worked but frustrated the people calling them, with no shared way to tell whether they were getting better.',
-      owned:
-        'RLHF strategy, eval frameworks, and governance for conversational AI programs, plus AI-native proofs of concept.',
-      call:
-        'Measure before you tune. Evals and governance came first, so chatbot quality was measured, not guessed.',
-      result:
-        'A telecom client’s voicebots and IVRs landed better with their users, and the POCs were scaled into production projects.',
-    },
-    highlights: [
-      'Shaped the RLHF strategy that made a telecom client’s voicebots and IVRs land better with their users',
-      'Built eval frameworks and governance so chatbot quality was measured, not guessed',
-      'Delivered AI-native POCs that were later scaled into production projects',
-    ],
-    techStack: ['RLHF', 'Conversational AI', 'Evals', 'AI governance'],
-    rotation: 1,
+    id: 'council',
+    name: 'The Council',
+    kind: 'AI web app',
+    description: 'Bring a question. Six philosophical lenses, drawn as stickers, argue about it.',
+    stack: ['Next.js', 'LLMs', 'Evals'],
+    live: { label: 'Ask the council', href: '/council' },
+    code: { label: 'Code', href: `${SITE_SRC}/components/council` },
+    print: { image: '/assets/projects/council.webp', alt: 'Six illustrated philosophers sitting around a question card' },
   },
   {
-    id: 'intripid',
-    name: 'Intripid',
-    company: 'Founder',
-    monogram: 'In',
-    subtitle: '(formerly Travana)',
-    tagline: '15K travelers found their next adventure',
-    color: '#3d6fa8',
-    period: 'Founder · 2022-2023',
-    role: 'Co-founder & Tech Lead',
-    description:
-      'Founded an AI travel planning app. Built "What\'s Next" to predict activities from mood, location, and patterns. Antler-backed.',
-    brief: {
-      problem:
-        'Trip planning is twenty tabs and a spreadsheet. Travelers know the mood they are in, not the itinerary they need.',
-      owned: 'Co-founded it and led engineering: the app, the team, and a big share of the pitch.',
-      call: 'Predict the next move instead of planning the whole trip up front. That bet became What’s Next.',
-      result: '15K travelers, and Antler backing on the vision and early traction.',
-    },
-    highlights: [
-      'Co-founded and led engineering, growing the app to 15K travelers',
-      "Designed 'What's Next' to predict a traveler's next move from mood, location, and patterns",
-      'Earned Antler backing on the vision and early traction',
-    ],
-    techStack: ['React Native', 'Node.js', 'MongoDB', 'ML'],
-    rotation: 2,
+    id: 'rabbit-holes',
+    name: 'Rabbit holes',
+    kind: 'Web toy',
+    description: 'Pull the lever for a random topic and a way to learn it, then take the prompt to your AI.',
+    stack: ['React', 'framer-motion'],
+    live: { label: 'Pull the lever', href: '/wheel' },
+    code: { label: 'Code', href: `${SITE_SRC}/components/wheel` },
+    print: { image: '/assets/projects/rabbit-holes.webp', alt: 'A three-reel topic machine with a yellow lever' },
   },
   {
-    id: 'whatsnext',
-    name: 'What’s Next',
-    company: 'Intripid',
-    monogram: 'WN',
-    tagline: 'Predicting a traveler’s next move',
-    color: '#2f8f8a',
-    period: 'Intripid · 2022-2023',
-    role: 'Product & engineering',
+    id: 'ai-governance',
+    name: 'AI governance skills',
+    kind: 'Agent skills',
     description:
-      'The feature inside Intripid that predicts what a traveler wants to do next from their mood, location, and patterns.',
-    brief: {
-      problem: 'Travel apps plan the trip up front. Real trips change by the hour.',
-      owned: 'Designed the feature end to end, from the idea to the signals the model reads.',
-      call:
-        'Use the signals a traveler already gives off (mood, location, patterns) instead of asking them to fill out a form.',
-      result: 'Shipped inside Intripid. Still convinced it is a billion dollar idea.',
-    },
-    techStack: ['Recommendation', 'ML', 'React Native'],
+      'Two skills that let a coding agent draft a company’s AI governance program: policy, agent standards, risk register and a NIST AI RMF evaluation.',
+    stack: ['Agent Skills', 'NIST AI RMF', 'ISO 42001', 'EU AI Act'],
+    code: { label: 'View on GitHub', href: `${GITHUB_URL}/ai-governance-skills` },
+    print: { command: 'npx skills add rohanpradyumna/ai-governance-skills' },
   },
   {
-    id: 'flock',
-    name: 'Flock Shopping',
-    company: 'First startup',
-    monogram: 'Fl',
-    subtitle: '',
-    tagline: 'Where I learned to ship fast',
-    color: '#4a8b54',
-    period: 'First startup · intern',
-    role: 'Engineering Intern',
+    id: 'naupa',
+    name: 'NAUPA II report checker',
+    kind: 'Claude Code skill',
     description:
-      'My first startup gig. A social commerce platform that has since pivoted to AI image generation for beauty brands.',
-    brief: {
-      problem: 'An early social commerce startup that needed to learn what shoppers wanted, fast.',
-      owned: 'Shipped product as an early engineer on the platform.',
-      call: 'Validate ideas in code first, polish later.',
-      result:
-        'Learned to ship fast. Flock has since pivoted to AI image generation for beauty brands.',
-    },
-    highlights: [
-      'Shipped product fast as an early engineer on a social-commerce platform',
-      'Learned to validate ideas in code first and polish later',
-    ],
-    techStack: ['React', 'Node.js', 'PostgreSQL'],
-    rotation: -1,
+      'Format rules, state rules and a checker script for NAUPA II files, the fixed-width format US states use for unclaimed property reports.',
+    stack: ['Claude Code', 'Python'],
+    code: { label: 'View on GitHub', href: `${GITHUB_URL}/naupa2-report-standards-skill` },
+    print: { command: 'npx skills add rohanpradyumna/naupa2-report-standards-skill' },
+  },
+  {
+    id: 'ojas-mithra',
+    name: 'Ojas Mithra',
+    kind: 'Product site',
+    description:
+      'The site for a small house of bio-enzyme cleaning essentials and Ayurvedic preparations, made by hand in rural south India.',
+    stack: ['Next.js', 'GSAP', 'Lenis'],
+    live: { label: 'Visit the site', href: 'https://ojas-mitra.vercel.app' },
+    code: { label: 'Code', href: `${GITHUB_URL}/ojas-mitra` },
+    print: { image: '/assets/projects/ojas-mithra.webp', alt: 'The Ojas Mithra homepage' },
+  },
+  {
+    id: 'sticker-board',
+    name: 'This sticker board',
+    kind: 'Portfolio',
+    description: 'The site you are on. Drag the stickers, swipe the cards, tap things to hear them.',
+    stack: ['Next.js', 'React', 'framer-motion'],
+    live: { label: 'Back to the board', href: '/' },
+    code: { label: 'Code', href: SITE_REPO },
+    print: { image: '/assets/projects/sticker-board.webp', alt: 'The sticker board homepage' },
   },
 ];

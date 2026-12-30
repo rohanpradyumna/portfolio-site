@@ -1,0 +1,408 @@
+/* Projects: a green cutting mat with freshly cut pieces on it. Same 28/140px
+   grid as the sticker board, because this is where the stickers get made. */
+
+.page {
+  min-height: 100dvh;
+  overflow-x: clip;
+  color: var(--mat-ink);
+  background-color: var(--mat);
+  background-image:
+    linear-gradient(to right, var(--mat-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--mat-line) 1px, transparent 1px),
+    linear-gradient(to right, var(--mat-line-strong) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--mat-line-strong) 1px, transparent 1px);
+  background-size: 28px 28px, 28px 28px, 140px 140px, 140px 140px;
+}
+
+.page :focus-visible {
+  outline-color: var(--accent-yellow);
+}
+
+.mat {
+  position: relative;
+}
+
+.angles {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(900px, 80vw);
+  color: rgba(253, 251, 247, 0.2);
+  pointer-events: none;
+}
+
+.top {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 48px;
+  max-width: 1236px;
+  margin: 0 auto;
+  padding: 56px 28px 0;
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: 80px;
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+.lede {
+  max-width: 470px;
+  margin-top: 16px;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--mat-ink-secondary);
+  text-wrap: pretty;
+}
+
+.github {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 22px 14px 16px;
+  border-radius: 16px;
+  background: var(--ink);
+  box-shadow: 0 0 0 4px var(--note-paper), 0 10px 20px rgba(0, 0, 0, 0.3);
+  color: var(--paper);
+  text-decoration: none;
+  transition: transform 180ms var(--ease-out);
+}
+
+.githubMark {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+
+.githubLead,
+.githubUrl {
+  display: block;
+}
+
+.githubLead {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.githubUrl {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--card-ink-secondary);
+}
+
+/* ---- The pieces ---- */
+
+.pieces {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 88px 72px;
+  max-width: 1236px;
+  margin: 0 auto;
+  padding: 56px 40px 72px;
+}
+
+.lead {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  gap: 48px;
+  align-items: end;
+}
+
+/* The line it was cut along stays on the mat when the piece lifts. */
+.cut {
+  position: relative;
+}
+
+.cut::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border: 1.5px dashed var(--cut-line);
+  border-radius: 28px;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.print,
+.label {
+  position: relative;
+  display: block;
+  border: 8px solid var(--note-paper);
+  border-radius: 20px;
+  background: var(--note-paper);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3), 0 10px 18px rgba(0, 0, 0, 0.22);
+  transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
+}
+
+.print img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 208px;
+  padding: 24px;
+  background: var(--accent-yellow);
+  color: var(--ink);
+}
+
+.command {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.copy {
+  min-height: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out);
+}
+
+.copy:focus-visible {
+  outline-color: var(--ink);
+}
+
+.copy:active,
+.live:active {
+  transform: scale(0.97);
+}
+
+.text {
+  margin-top: 36px;
+}
+
+.lead .text {
+  margin: 0;
+}
+
+.name {
+  font-family: var(--font-serif);
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.lead .name {
+  font-size: 56px;
+}
+
+.kind {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #f2c95c;
+}
+
+.description {
+  max-width: 500px;
+  margin-top: 12px;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.stack {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mat-ink-secondary);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 18px;
+}
+
+.live,
+.code {
+  display: inline-block;
+  line-height: 44px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.live {
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  background: var(--mat-ink);
+  color: var(--mat-deep);
+  text-decoration: none;
+  transition: transform 140ms var(--ease-out);
+}
+
+.code {
+  color: var(--mat-ink);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .github:hover {
+    transform: translateY(-3px);
+  }
+
+  .print:hover {
+    transform: translate(-5px, -9px) rotate(-0.8deg);
+    box-shadow: 0 3px 5px rgba(0, 0, 0, 0.2), 0 26px 34px rgba(0, 0, 0, 0.32);
+  }
+
+  .live:hover {
+    background: var(--accent-yellow);
+    color: var(--ink);
+  }
+
+  .code:hover {
+    color: #f2c95c;
+  }
+}
+
+@media (max-width: 1100px) {
+  .pieces {
+    gap: 72px 56px;
+  }
+
+  .command {
+    font-size: 17px;
+  }
+}
+
+/* ---- Phones ---- */
+
+@media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
+  .top {
+    padding: 28px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+  }
+
+  .title {
+    font-size: 52px;
+  }
+
+  .lede {
+    margin-top: 10px;
+    font-size: 16px;
+  }
+
+  .github {
+    margin-left: 4px;
+  }
+
+  .pieces {
+    gap: 64px;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 560px;
+    padding: 48px max(24px, env(safe-area-inset-right)) 48px max(24px, env(safe-area-inset-left));
+  }
+
+  .lead {
+    display: block;
+  }
+
+  .cut::before {
+    inset: -9px;
+    border-radius: 23px;
+  }
+
+  .print,
+  .label {
+    border-width: 6px;
+    border-radius: 16px;
+  }
+
+  .label {
+    min-height: 0;
+    padding: 18px;
+  }
+
+  .text,
+  .lead .text {
+    margin-top: 26px;
+  }
+
+  .name,
+  .lead .name {
+    font-size: 36px;
+  }
+
+  .description {
+    font-size: 16px;
+  }
+}
+
+/* A tablet held upright has room for two across. */
+@media (min-width: 600px) and (max-width: 768px) and (min-height: 501px) {
+  .pieces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 56px 44px;
+    max-width: none;
+    padding: 48px 28px;
+  }
+}
+
+/* A phone on its side: GitHub sits beside the title so the first piece shows. */
+@media (max-height: 500px) and (max-width: 1024px) {
+  .top {
+    flex-wrap: nowrap;
+    padding-top: 16px;
+  }
+
+  .title {
+    font-size: 40px;
+  }
+
+  .github {
+    flex: none;
+  }
+
+  .pieces {
+    padding-top: 36px;
+  }
+}
+
+/* Big monitors: the whole page grows in proportion, capped. */
+@media (min-width: 1800px) and (min-height: 900px) {
+  .page {
+    zoom: 1.2;
+  }
+}
+
+@media (min-width: 2400px) and (min-height: 1200px) {
+  .page {
+    zoom: 1.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .print:hover,
+  .github:hover {
+    transform: none;
+  }
+}

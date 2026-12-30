@@ -16,7 +16,6 @@ export { EmailSticker } from './specialized/EmailSticker';
 export { AirPodsSticker } from './specialized/AirPodsSticker';
 export type { AirPodsStickerProps } from './specialized/AirPodsSticker';
 
-export { LaptopSticker } from './specialized/LaptopSticker';
 export { CameraSticker } from './specialized/CameraSticker';
 export { PickleballSticker } from './specialized/PickleballSticker';
 export { FolderSticker } from './specialized/FolderSticker';

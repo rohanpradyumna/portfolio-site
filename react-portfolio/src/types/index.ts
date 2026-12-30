@@ -105,44 +105,6 @@ export interface CtaCard extends BaseCard {
 export type Card = IntroCard | BulletsCard | QuoteCard | CtaCard;
 
 // ============================================================================
-// PROJECT TYPES
-// ============================================================================
-
-/** PM one-pager shown in a Dock window. */
-export interface ProjectBrief {
-  problem: string;
-  owned: string;
-  call: string;
-  result: string;
-  differently?: string;
-}
-
-export interface Project {
-  id: string;
-  name: string;
-  subtitle?: string;
-  tagline: string;
-  color: string;
-  /** Company the product was built at, shown in the window title bar. */
-  company?: string;
-  /** Optional logo image path; the Dock falls back to the monogram tile. */
-  logo?: string;
-  brief?: ProjectBrief;
-  /** Legacy emoji (kept optional for old components). */
-  icon?: string;
-  /** Typographic monogram rendered on the accent color (e.g. "YB", "In", "Fl"). */
-  monogram?: string;
-  period: string;
-  role: string;
-  description: string;
-  techStack: string[];
-  /** 2-3 concrete bullets describing what was done in the role. */
-  highlights?: string[];
-  link?: { label: string; href: string };
-  rotation?: number;
-}
-
-// ============================================================================
 // MODAL TYPES
 // ============================================================================
 
@@ -158,7 +120,6 @@ export type ModalType =
   | 'coffee'
   | 'gym'
   | 'portrait'
-  | 'work'
   | 'stoic'
   | null;
 
