@@ -70,7 +70,7 @@ In `page.tsx`, the `{ positions, bbox }` `useMemo` is the layout brain: it place
 
 - **Experience** (`ExperiencePage.tsx`, copy in `data/experience.ts`): company badges on lanyards, then a story per company. Professional roles only. Role ids are anchors (`/experience#nsp`), and the hat rack's receipts in `data/hats.ts` link to them.
 - **Projects** (`ProjectsPage.tsx`, copy in `data/projects.ts`): a green cutting mat with cut pieces. Screenshots are 16:10 webp in `public/assets/projects/`. Only link public repositories.
-- `WorkDoors.tsx` is the way in from the homepage. The doors are real links, first in the DOM, and stickers are pushed clear of them.
+- `WorkDoors.tsx` is the way in from the homepage: a lanyard badge and an offcut of the cutting mat (drawn in `DoorArt.tsx`), with the page name as their only text. The doors are real links, first in the DOM, and stickers are pushed clear of them.
 - The board locks document scrolling; a page that should scroll normally puts `data-scroll-page` on its root (see `globals.css`).
 - `/#brew` opens the espresso film on arrival. The hat rack uses the shared full-screen shell in `components/experience/Takeover.tsx`.
 

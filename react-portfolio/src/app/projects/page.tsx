@@ -3,7 +3,7 @@ import { ProjectsPage } from '@/components/work/ProjectsPage';
 
 const title = 'Projects · Rohan Pradyumna';
 const description =
-  'Things Rohan Pradyumna has built: a 3D espresso film, The Council, a rabbit hole machine, open source agent skills and more, with live links and code.';
+  'Things Rohan Pradyumna has built: a 3D espresso film, the Drift iPhone app, The Council, a rabbit hole machine and this sticker board.';
 
 export const metadata: Metadata = {
   title,

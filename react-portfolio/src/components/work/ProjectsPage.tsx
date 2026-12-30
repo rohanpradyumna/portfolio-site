@@ -3,13 +3,11 @@ import Link from 'next/link';
 import { GITHUB_URL, PROJECTS, type Project, type ProjectLink } from '@/data/projects';
 import { WorkHeader } from './WorkHeader';
 import { WorkFooter } from './WorkFooter';
-import { CopyCommand } from './CopyCommand';
 import styles from './ProjectsPage.module.css';
 
 /**
  * The cutting mat the stickers come off. Each project is a freshly cut piece: a
- * real screenshot (or the command that installs it), with its cut line still
- * marked on the mat underneath.
+ * real screenshot, with its cut line still marked on the mat underneath.
  */
 export function ProjectsPage() {
   return (
@@ -21,7 +19,7 @@ export function ProjectsPage() {
           <div>
             <h1 className={styles.title}>Projects</h1>
             <p className={styles.lede}>
-              Things I&apos;ve built and put out there. Four of them run on this site, so go press the buttons.
+              Things I&apos;ve built. Four of them run on this site, so go press the buttons.
             </p>
           </div>
           <a href={GITHUB_URL} target="_blank" rel="noreferrer" className={styles.github}>
@@ -49,17 +47,13 @@ export function ProjectsPage() {
 function Piece({ project: p, first }: { project: Project; first: boolean }) {
   const open = p.live ?? p.code;
   return (
-    <article id={p.id} className={`${styles.piece} ${first ? styles.lead : ''}`} aria-labelledby={`${p.id}-name`}>
+    <article id={p.id} className={`${styles.piece} ${p.featured ? styles.lead : ''}`} aria-labelledby={`${p.id}-name`}>
       <div className={styles.cut}>
-        {'command' in p.print ? (
-          <CopyCommand command={p.print.command} name={p.name} />
-        ) : (
-          // The picture opens the project too; the named link below is the one keyboards get.
-          <SmartLink href={open?.href} className={styles.print} tabIndex={-1}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized webp, like every image on the board */}
-            <img src={p.print.image} alt={p.print.alt} width={1200} height={750} loading={first ? 'eager' : 'lazy'} />
-          </SmartLink>
-        )}
+        {/* The picture opens the project too; the named link below is the one keyboards get. */}
+        <SmartLink href={open?.href} className={styles.print} tabIndex={-1}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized webp, like every image on the board */}
+          <img src={p.print.image} alt={p.print.alt} width={1200} height={750} loading={first ? 'eager' : 'lazy'} />
+        </SmartLink>
       </div>
       <div className={styles.text}>
         <h2 id={`${p.id}-name`} className={styles.name}>

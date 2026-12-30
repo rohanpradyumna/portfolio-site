@@ -1,30 +1,24 @@
 import React from 'react';
 import Link from 'next/link';
-import { ROLES } from '@/data/experience';
+import { BadgeArt, MatArt } from './DoorArt';
 import styles from './WorkDoors.module.css';
 
-const COMPANIES = ROLES.map((r) => r.short).join(', ');
-
 /**
- * The two ways into the work, and the biggest things to click on the homepage.
- * Real links, not stickers: they never drag, they can be opened in a new tab,
- * and they come before every sticker for the keyboard. Each one is a scrap of
- * the page it opens (a badge on its strap, a corner of the cutting mat).
+ * The two ways into the work. They look like stickers but they are real links:
+ * they never drag, they can be opened in a new tab, and they come before every
+ * sticker for the keyboard. Each one is an object from the page it opens (a
+ * staff badge, an offcut of the cutting mat), so the name is all it has to say.
  */
-export function WorkDoors({ className = '' }: { className?: string }) {
+export function WorkDoors() {
   return (
-    <nav aria-label="Work" className={`${styles.doors} ${className}`}>
+    <nav aria-label="Work" className={styles.doors}>
       <Link href="/experience" className={`${styles.door} ${styles.experience}`}>
-        <span className={styles.name}>
-          Experience <span aria-hidden="true">→</span>
-        </span>
-        <span className={styles.hint}>{COMPANIES}</span>
+        <BadgeArt className={styles.art} />
+        <span className={styles.name}>Experience</span>
       </Link>
       <Link href="/projects" className={`${styles.door} ${styles.projects}`}>
-        <span className={styles.name}>
-          Projects <span aria-hidden="true">→</span>
-        </span>
-        <span className={styles.hint}>The Council, 3D&nbsp;espresso, agent&nbsp;skills</span>
+        <MatArt className={styles.art} />
+        <span className={styles.name}>Projects</span>
       </Link>
     </nav>
   );

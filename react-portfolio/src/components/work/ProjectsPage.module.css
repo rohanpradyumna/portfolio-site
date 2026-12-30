@@ -116,6 +116,15 @@
   align-items: end;
 }
 
+/* Every other one is laid out the other way round. */
+.lead:nth-child(even) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+}
+
+.lead:nth-child(even) .cut {
+  order: 1;
+}
+
 /* The line it was cut along stays on the mat when the piece lifts. */
 .cut {
   position: relative;
@@ -130,8 +139,7 @@
   background: rgba(0, 0, 0, 0.1);
 }
 
-.print,
-.label {
+.print {
   position: relative;
   display: block;
   border: 8px solid var(--note-paper);
@@ -148,48 +156,6 @@
   border-radius: 12px;
 }
 
-.label {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
-  min-height: 208px;
-  padding: 24px;
-  background: var(--accent-yellow);
-  color: var(--ink);
-}
-
-.command {
-  font-family: var(--font-mono);
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-.copy {
-  min-height: 44px;
-  padding: 0 18px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--ink);
-  color: var(--paper);
-  font-family: var(--font-sans);
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: transform 140ms var(--ease-out);
-}
-
-.copy:focus-visible {
-  outline-color: var(--ink);
-}
-
-.copy:active,
-.live:active {
-  transform: scale(0.97);
-}
 
 .text {
   margin-top: 36px;
@@ -270,7 +236,7 @@
     transform: translateY(-3px);
   }
 
-  .print:hover {
+  a.print:hover {
     transform: translate(-5px, -9px) rotate(-0.8deg);
     box-shadow: 0 3px 5px rgba(0, 0, 0, 0.2), 0 26px 34px rgba(0, 0, 0, 0.32);
   }
@@ -288,10 +254,6 @@
 @media (max-width: 1100px) {
   .pieces {
     gap: 72px 56px;
-  }
-
-  .command {
-    font-size: 17px;
   }
 }
 
@@ -331,15 +293,9 @@
     border-radius: 23px;
   }
 
-  .print,
-  .label {
+  .print {
     border-width: 6px;
     border-radius: 16px;
-  }
-
-  .label {
-    min-height: 0;
-    padding: 18px;
   }
 
   .text,
@@ -401,7 +357,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .print:hover,
+  a.print:hover,
   .github:hover {
     transform: none;
   }
