@@ -11,8 +11,8 @@ export interface Hat {
   youGet: string;
   /** One real, checkable moment that proves it. */
   receipt: string;
-  /** Where the receipt lives: a Dock window id, or an outside href. */
-  proof: { projectId: string; label: string } | { href: string; label: string };
+  /** Where the receipt lives. */
+  proof: { href: string; label: string };
   /** 4-5 specific skill tags. */
   skills: string[];
 }
@@ -26,7 +26,7 @@ export const HAT_LIST: Hat[] = [
     youGet: 'Someone who turns a fuzzy "we should" into a roadmap a team can actually ship.',
     receipt:
       'Owns strategy and the roadmap for YottaBuilder, an AI SDLC platform built on one call: make teams reviewers, not typists.',
-    proof: { projectId: 'yotta', label: 'open YottaBuilder' },
+    proof: { href: '/experience#yotta', label: 'see YottaBuilder' },
     skills: [
       'Fuzzy asks → buildable specs',
       'Roadmap triage',
@@ -43,7 +43,7 @@ export const HAT_LIST: Hat[] = [
     youGet: 'Someone who knows where AI actually works, and how to prove that it does.',
     receipt:
       'Shaped the RLHF strategy behind a Fortune 500 telecom client’s voicebots and IVRs, and turned AI POCs into production projects.',
-    proof: { projectId: 'nsp', label: 'open Voicebots & IVRs' },
+    proof: { href: '/experience#nsp', label: 'see Voicebots & IVRs' },
     skills: [
       'RLHF strategy',
       'Prompt & eval design',
@@ -61,7 +61,7 @@ export const HAT_LIST: Hat[] = [
       'A PM who can sit across from the customer: run the discovery, demo the work, and bring back what they actually need.',
     receipt:
       'Consulted directly with a Fortune 500 telecom client on their voicebots and IVRs, from the first POC to production projects.',
-    proof: { projectId: 'nsp', label: 'open Voicebots & IVRs' },
+    proof: { href: '/experience#nsp', label: 'see Voicebots & IVRs' },
     skills: [
       'Customer discovery',
       'Demos that land',
@@ -94,7 +94,7 @@ export const HAT_LIST: Hat[] = [
     line: 'Ship the ugly version first.',
     youGet: 'A PM who has been the founder: took an idea from zero to real users and investors, and still owns the whole product.',
     receipt: 'Co-founded Intripid, an AI travel app: 15K travelers and Antler backing.',
-    proof: { projectId: 'intripid', label: 'open Intripid' },
+    proof: { href: '/experience#intripid', label: 'see Intripid' },
     skills: [
       '0 → 1 on a runway',
       'Pitching (Antler-backed)',

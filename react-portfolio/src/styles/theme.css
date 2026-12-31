@@ -101,6 +101,15 @@
   --tape-yellow: rgba(230, 179, 42, 0.75);
   --tape-blue: rgba(61, 111, 168, 0.55);
 
+  /* The cutting mat (/projects and its door on the board) */
+  --mat: #1f5546;
+  --mat-deep: #17443a;
+  --mat-line: rgba(253, 251, 247, 0.06);
+  --mat-line-strong: rgba(253, 251, 247, 0.12);
+  --mat-ink: #fdfbf7;
+  --mat-ink-secondary: #cfdfd5;
+  --cut-line: rgba(253, 251, 247, 0.5);
+
   /* Transitions */
   --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-smooth: cubic-bezier(0.2, 0.8, 0.2, 1);

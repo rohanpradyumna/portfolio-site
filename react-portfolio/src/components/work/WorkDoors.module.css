@@ -1,0 +1,111 @@
+.doors {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+}
+
+.door {
+  --tilt: -2deg;
+  position: relative;
+  display: block;
+  width: 184px;
+  height: 132px;
+  border-radius: 18px;
+  color: var(--ink);
+  text-decoration: none;
+  transform: rotate(var(--tilt));
+  filter: drop-shadow(0 5px 7px rgba(40, 30, 10, 0.24));
+  transition: transform 220ms var(--ease-out), filter 220ms var(--ease-out);
+}
+
+/* The badge swings from the top of its lanyard. */
+.experience {
+  transform-origin: 50% 6%;
+}
+
+.projects {
+  --tilt: 2deg;
+  color: var(--paper);
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.name {
+  position: absolute;
+  right: 0;
+  bottom: 13px;
+  left: 0;
+  font-family: var(--font-serif);
+  font-size: 36px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.projects .name {
+  bottom: 16px;
+}
+
+.door:active {
+  transform: rotate(var(--tilt)) scale(0.97);
+}
+
+.door:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 6px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .door:hover {
+    filter: drop-shadow(0 12px 14px rgba(40, 30, 10, 0.3));
+  }
+
+  .experience:hover {
+    transform: rotate(3deg);
+  }
+
+  .projects:hover {
+    transform: translateY(-5px) rotate(0deg);
+  }
+
+  .door:hover:active {
+    transform: rotate(var(--tilt)) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door,
+  .door:hover,
+  .door:active,
+  .door:hover:active {
+    transform: rotate(var(--tilt));
+    transition: none;
+  }
+}
+
+@media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
+  .doors {
+    gap: 16px;
+  }
+
+  .door {
+    width: 156px;
+    height: 112px;
+  }
+
+  .name {
+    bottom: 11px;
+    font-size: 31px;
+  }
+
+  .projects .name {
+    bottom: 13px;
+  }
+}

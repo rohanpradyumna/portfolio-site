@@ -9,7 +9,6 @@ import {
   WordSticker,
   EmailSticker,
   AirPodsSticker,
-  LaptopSticker,
   CameraSticker,
   PickleballSticker,
   FolderSticker,
@@ -23,8 +22,6 @@ type Slot = { entrance: StickerEntrance; entranceDelay: number };
 const STILL: Slot = { entrance: 'none', entranceDelay: 0 };
 
 interface MobileDragCanvasProps {
-  /** First visit: the laptop nudges once, when it scrolls into view. */
-  nudge?: boolean;
   writingCount?: number;
   handlers: {
     openLinkedIn: () => void;
@@ -39,7 +36,6 @@ interface MobileDragCanvasProps {
     portraitClick: () => void;
     toggleMusic: () => void;
     terrapinFact: () => void;
-    openWork: () => void;
     openHats: () => void;
     openWriting: () => void;
     openWheel: () => void;
@@ -62,21 +58,20 @@ interface LayoutItem {
   rot: number;
 }
 
-// Phone reading order: who (portrait, tags), then the work doors, then how to
+// Phone reading order: who (portrait, tags), then the things to open, then how to
 // reach me, then the flavour stickers, with the coffee machine as the last egg.
 const LAYOUT: LayoutItem[] = [
   { id: 'portrait', xFrac: 0.5, y: 0, w: 150, h: 226, rot: -2 },
   { id: 'tagFounder', xFrac: 0.04, y: 250, w: 108, h: 40, rot: -3 },
   { id: 'tagAI', xFrac: 0.7, y: 258, w: 166, h: 40, rot: 2 },
-  // The work: what you get, what I've shipped, The Council, Rabbit holes.
-  { id: 'hats', xFrac: 0.08, y: 330, w: 110, h: 124, rot: -3 },
-  { id: 'laptop', xFrac: 0.88, y: 344, w: 100, h: 96, rot: 2 },
-  { id: 'council', xFrac: 0.1, y: 492, w: 116, h: 116, rot: 3 },
-  { id: 'wheel', xFrac: 0.86, y: 488, w: 104, h: 120, rot: -2 },
-  // Reach me, and the writing.
-  { id: 'linkedin', xFrac: 0.06, y: 650, w: 88, h: 88, rot: -4 },
-  { id: 'email', xFrac: 0.5, y: 658, w: 100, h: 74, rot: 3 },
-  { id: 'folder', xFrac: 0.96, y: 646, w: 100, h: 86, rot: -3 },
+  // Things to open: what you get, The Council, Rabbit holes, the writing.
+  { id: 'hats', xFrac: 0.1, y: 330, w: 110, h: 124, rot: -3 },
+  { id: 'council', xFrac: 0.9, y: 334, w: 116, h: 116, rot: 3 },
+  { id: 'wheel', xFrac: 0.12, y: 488, w: 104, h: 120, rot: -2 },
+  { id: 'folder', xFrac: 0.88, y: 502, w: 100, h: 86, rot: -3 },
+  // Reach me.
+  { id: 'linkedin', xFrac: 0.16, y: 646, w: 88, h: 88, rot: -4 },
+  { id: 'email', xFrac: 0.84, y: 652, w: 100, h: 74, rot: 3 },
   // Flavour, most telling first: where I'm from and where I've been, then the
   // music player, then the hobbies. Every row is full so no row reads as a hole.
   { id: 'charminar', xFrac: 0.02, y: 770, w: 104, h: 104, rot: -3 },
@@ -99,7 +94,7 @@ const CANVAS_MIN_HEIGHT = Math.max(...LAYOUT.map((l) => l.y + l.h)) + 24;
 // side keeps the stickers in a readable column instead of at the far edges.
 const fitCanvas = (viewportW: number) => Math.max(0, Math.min(viewportW - 32, CANVAS_MAX_W));
 
-export function MobileDragCanvas({ nudge = false, writingCount, handlers }: MobileDragCanvasProps) {
+export function MobileDragCanvas({ writingCount, handlers }: MobileDragCanvasProps) {
   const { dims } = useResponsive();
   const canvasRef = useRef<HTMLDivElement>(null);
 
@@ -296,18 +291,6 @@ export function MobileDragCanvas({ nudge = false, writingCount, handlers }: Mobi
               snapBackHome
             />
 
-            <LaptopSticker
-              id="laptop-m"
-              initial={pos(BY_ID.laptop)}
-              zBase={8}
-              onClick={handlers.openWork}
-              {...enter('laptop')}
-              nudge={nudge}
-              dragConstraints={canvasRef}
-              disableSnap
-              allowPageScroll
-              snapBackHome
-            />
             <FolderSticker
               id="folder-m"
               initial={pos(BY_ID.folder)}

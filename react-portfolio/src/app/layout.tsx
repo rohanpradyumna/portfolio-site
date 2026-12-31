@@ -88,7 +88,7 @@ const personSchema = {
     name: "Robert H. Smith School of Business, University of Maryland",
   },
   email: "mailto:pradyumnarohan@gmail.com",
-  sameAs: ["https://www.linkedin.com/in/rohanpradyumna/"],
+  sameAs: ["https://www.linkedin.com/in/rohanpradyumna/", "https://github.com/rohanpradyumna"],
   description:
     "AI product manager and consultant. Founded Intripid (AI travel app, 15K users, Antler-backed). Now building YottaBuilder, an AI-powered SDLC platform, at Yottaflex.",
   knowsAbout: [

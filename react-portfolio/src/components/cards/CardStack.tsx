@@ -6,6 +6,7 @@ import { CARDS } from '@/data/cards';
 import { useResponsive, useCardDimensions } from '@/hooks/useDimensions';
 import { useAudio } from '@/hooks/useAudio';
 import { useMotion } from '@/hooks/useMotion';
+import { DECK } from '@/components/layouts/board';
 import { CardBody } from './CardBody';
 import { cardPose, dragToTurn, turnVelocity, wrap, type DeckGeometry } from './deck';
 import styles from './CardStack.module.css';
@@ -184,7 +185,7 @@ export function CardStack() {
       style={{
         position: isMobile ? 'relative' : 'absolute',
         left: isMobile ? 'auto' : '50%',
-        top: isMobile ? 'auto' : '50%',
+        top: isMobile ? 'auto' : DECK.cy,
         transform: isMobile ? undefined : 'translate(-50%, -50%)',
         width: cardW,
         height: cardH,

@@ -1,0 +1,88 @@
+.footer {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  max-width: 1236px;
+  margin: 0 auto;
+  padding: 56px 28px 72px;
+}
+
+.next {
+  display: block;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.line {
+  display: block;
+  font-size: 16px;
+  color: var(--ink-secondary);
+}
+
+.label {
+  font-family: var(--font-serif);
+  font-size: 56px;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--accent-orange);
+  text-underline-offset: 8px;
+}
+
+.label span {
+  display: inline-block;
+  transition: transform 200ms var(--ease-out);
+}
+
+.links {
+  display: flex;
+  gap: 8px 24px;
+  list-style: none;
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  text-underline-offset: 4px;
+}
+
+.onMat .next,
+.onMat .links a {
+  color: var(--mat-ink);
+}
+
+.onMat .line {
+  color: var(--mat-ink-secondary);
+}
+
+.onMat .label {
+  text-decoration-color: var(--accent-yellow);
+}
+
+.onMat :focus-visible {
+  outline-color: var(--accent-yellow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .next:hover .label span {
+    transform: translateX(8px);
+  }
+}
+
+@media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
+  .footer {
+    padding: 40px 16px calc(48px + env(safe-area-inset-bottom));
+  }
+
+  .label {
+    font-size: 40px;
+  }
+}

@@ -36,29 +36,11 @@
   position: relative;
 }
 
-/* First visit only: one small tilt a few seconds in, inviting the first click.
-   No fill mode, so it never holds a transform over the entrance before or after. */
-@keyframes stickerNudge {
-  0%, 100% { transform: rotate(0deg) scale(1); }
-  30% { transform: rotate(-4deg) scale(1.04); }
-  60% { transform: rotate(3deg) scale(1.04); }
-  80% { transform: rotate(-1deg) scale(1.01); }
-}
-
-.nudge {
-  transform-origin: 50% 100%;
-  /* Sticker.tsx adds this class once the sticker is in view, so no delay here. */
-  animation: stickerNudge 0.7s cubic-bezier(0.45, 0, 0.55, 1) 1;
-}
-
 /* Reduced motion: the entrance keeps its short fade and drops the grow entirely,
    including the server-rendered starting scale framer has not yet replaced. */
 @media (prefers-reduced-motion: reduce) {
   .inner {
     transform: none !important;
-  }
-  .nudge {
-    animation: none;
   }
 }
 

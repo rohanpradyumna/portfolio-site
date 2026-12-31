@@ -38,7 +38,7 @@ The hard part of this codebase is the **layout/scaling system**. It is non-obvio
 Everything desktop is laid out **once** in a fixed `DESIGN_W × DESIGN_H = 1440 × 900` coordinate space (constants in `src/hooks/useDimensions.ts`). The whole board is then **uniformly CSS-transform-scaled** to fit the viewport by `src/components/layouts/Stage.tsx`. This replaced an older per-element width-scaling approach that distorted the layout on large monitors. Consequences:
 
 - Sticker positions/sizes are **viewport-independent** — never make them depend on `dims`. `useResponsive().scale` is `1` and `s()`/`d()` are identity on desktop; they exist mostly to mirror the original code's structure.
-- `Stage` computes `scale = clamp(min((vw-2·MARGIN)/box.w, (vh-2·MARGIN)/box.h), STAGE_MIN_SCALE, STAGE_MAX_SCALE)` and translates so the **card center** (design 720,450) lands at the viewport center. The fit box is built **symmetric about the card center** in `page.tsx` so the card is always dead-center and the cluster is balanced left/right. `STAGE_MAX_SCALE` (currently 1.4) caps growth on big monitors so the board gains margin instead of "buffing up."
+- `Stage` computes `scale = clamp(min((vw-2·MARGIN)/box.w, (vh-2·MARGIN)/box.h), STAGE_MIN_SCALE, STAGE_MAX_SCALE)` and translates so the **hub center** (design 720,450; the hub is the card deck with the work doors under it) lands at the viewport center. The fit box is built **symmetric about that center** in `page.tsx` so the cluster is balanced left/right. `STAGE_MAX_SCALE` (currently 1.4) caps growth on big monitors so the board gains margin instead of "buffing up."
 
 ### Drag must track the cursor 1:1 under the scaled Stage
 
@@ -48,25 +48,31 @@ framer-motion does **NOT** auto-compensate for a plain-CSS-transformed ancestor.
 
 `src/app/page.tsx` (`Home`) is the single orchestrator. It owns all modal state, computes orbital positions, and decides mobile vs desktop:
 
-- **Desktop:** `<Stage bbox={bbox}>` wraps `<DesktopStickers/>` + `<CardStack/>`. Both are scaled.
-- **Mobile** (`useResponsive().isMobile`: width 768 or less, or a phone on its side): `<CardStack/>` + `<MobileDragCanvas/>` (no Stage).
+- **Desktop:** `<Stage bbox={bbox}>` wraps `<WorkDoors/>` + `<DesktopStickers/>` + `<CardStack/>`. Both are scaled.
+- **Mobile** (`useResponsive().isMobile`: width 768 or less, or a phone on its side): `<WorkDoors/>` + `<CardStack/>` + `<MobileDragCanvas/>` (no Stage).
 - **Modals are siblings of `<main>`, OUTSIDE the Stage** — so they render at true viewport scale and are unaffected by the board transform.
 
 ### Orbital layout + collision resolution
 
 `src/utils/layoutEngine.ts`:
 - `placeOrbital(angleDeg, distance, w, h, rot, config)` — distance is the gap **beyond the card edge** along an ellipse; reducing it pulls a sticker toward the card.
-- `resolveCluster(items, obstacles, {pad})` — the active overlap resolver. Minimal-translation push-apart with **immovable obstacles** (the center card and the bottom-left coffee machine) and a weak spring back toward each sticker's orbital home, preserving the hand-placed feel. (`resolveOverlaps`/`resolveOverlapsSimple` are older, unused variants.)
+- `resolveCluster(items, obstacles, {pad})` — the active overlap resolver. Minimal-translation push-apart with **immovable obstacles** (the center card with the work doors under it, and the bottom-left coffee machine) and a weak spring back toward each sticker's orbital home, preserving the hand-placed feel. (`resolveOverlaps`/`resolveOverlapsSimple` are older, unused variants.)
 
-In `page.tsx`, the `{ positions, bbox }` `useMemo` is the layout brain: it places the `raw` orbital array, applies a gentle radial `PULL` factor to tighten the cluster, resolves collisions against the card + coffee-machine obstacles, and derives the symmetric `bbox` the Stage consumes.
+In `page.tsx`, the `{ positions, bbox }` `useMemo` is the layout brain: it places the `raw` orbital array, applies a gentle radial `PULL` factor to tighten the cluster, resolves collisions against the hub (card deck + work doors) and coffee-machine obstacles, both defined in `src/components/layouts/board.ts`, and derives the symmetric `bbox` the Stage consumes.
 
 ### Stickers
 
-`src/components/stickers/base/Sticker.tsx` is the draggable base (framer-motion `motion.div`, `drag`, momentum, magnetic grid snap at `GRID_SIZE=140`, tap-vs-drag discrimination via a `hasMoved` ref, z-index bumped directly on the DOM node to avoid re-renders, Web Audio tap sound + haptics). Specialized stickers in `stickers/specialized/` wrap it (`ImageSticker`, `PhotoSticker`, `WordSticker`, plus interactive ones like `AirPodsSticker`→music, `CoffeeMachineSticker`→espresso film, `LaptopSticker`→experience takeover, `FolderSticker`→`/blog.html`).
+`src/components/stickers/base/Sticker.tsx` is the draggable base (framer-motion `motion.div`, `drag`, momentum, magnetic grid snap at `GRID_SIZE=140`, tap-vs-drag discrimination via a `hasMoved` ref, z-index bumped directly on the DOM node to avoid re-renders, Web Audio tap sound + haptics). Specialized stickers in `stickers/specialized/` wrap it (`ImageSticker`, `PhotoSticker`, `WordSticker`, plus interactive ones like `AirPodsSticker`→music, `CoffeeMachineSticker`→espresso film, `FolderSticker`→`/blog.html`).
 
-### The experience takeover
+### The work pages
 
-The laptop sticker opens `src/components/experience/ExperienceTakeover.tsx`, a **full-screen** panel (not the shared `Modal`) rendered as a sibling of `<main>`, outside the Stage. It reimplements the `Modal` a11y contract (focus trap, Escape to close, body scroll lock) and composes three data sources: `data/now.ts` (current-focus hero), `data/projects.ts` (trajectory list), and `data/skills.ts` (grouped capabilities). It replaced the older `WorkCardStack` carousel.
+`/experience` and `/projects` are real routes, built in `src/components/work/`. They are deliberately two different places: never let them share a card component.
+
+- **Experience** (`ExperiencePage.tsx`, copy in `data/experience.ts`): company badges on lanyards, then a story per company. Professional roles only. Role ids are anchors (`/experience#nsp`), and the hat rack's receipts in `data/hats.ts` link to them.
+- **Projects** (`ProjectsPage.tsx`, copy in `data/projects.ts`): a green cutting mat with cut pieces. Screenshots are 16:10 webp in `public/assets/projects/`. Only link public repositories.
+- `WorkDoors.tsx` is the way in from the homepage: a lanyard badge and an offcut of the cutting mat (drawn in `DoorArt.tsx`), with the page name as their only text. The doors are real links, first in the DOM, and stickers are pushed clear of them.
+- The board locks document scrolling; a page that should scroll normally puts `data-scroll-page` on its root (see `globals.css`).
+- `/#brew` opens the espresso film on arrival. The hat rack uses the shared full-screen shell in `components/experience/Takeover.tsx`.
 
 ### The espresso film
 
@@ -79,7 +85,7 @@ The coffee machine sticker opens `src/components/espresso/EspressoFilm.tsx`, a 1
 
 ### Data, hooks, content
 
-- Card stack copy lives in **`src/data/cards.ts`** (`CARDS`), not in `CardStack.tsx`. Projects in `data/projects.ts`, stoic quotes in `data/quotes.ts`, the experience takeover's current-focus hero in `data/now.ts` and grouped capabilities in `data/skills.ts`. Every card shares the tallest card's height, so one over-long card grows the whole deck: keep bullets to ~1-2 lines.
+- Card stack copy lives in **`src/data/cards.ts`** (`CARDS`), not in `CardStack.tsx`. Roles in `data/experience.ts`, projects in `data/projects.ts`, stoic quotes in `data/quotes.ts`. Every card shares the tallest card's height, so one over-long card grows the whole deck: keep bullets to ~1-2 lines.
 - The card deck (`src/components/cards/`): all cards stay mounted, and `deck.ts` works out each one's place from a single `turn` value, so going back is going forward in reverse. Never fade or unmount a card to move it. The real prev/next buttons sit still above the deck; the ones drawn on each card are only a picture.
 - `src/hooks/useAudio.ts` — tap sounds (Web Audio) + the background song player (`/assets/believer.mp3`). `useDimensions.ts` — viewport tracking + `DESIGN_W/H` + `useResponsive`.
 - Easter eggs: typing `ai` opens an AI showcase modal (key listener in `page.tsx`); the coffee machine plays the 3D espresso film and ends on a random stoic quote; the lego brick counts clicks.
