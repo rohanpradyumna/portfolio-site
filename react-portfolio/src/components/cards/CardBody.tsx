@@ -1,146 +1,46 @@
-'use client';
-
 import React from 'react';
 import { Card } from '@/types';
+import styles from './CardBody.module.css';
 
-interface CardBodyProps {
-  card: Card;
-  isMobile: boolean;
-}
-
-const titleStyle = {
-  fontFamily: 'var(--font-serif)',
-  fontSize: 30,
-  fontStyle: 'italic' as const,
-  color: '#f5f2e8',
-  letterSpacing: '-0.01em',
-};
-
-const footStyle = {
-  marginTop: 14,
-  fontFamily: 'var(--font-mono)',
-  fontSize: 12,
-  color: 'rgba(245,242,232,0.62)',
-};
-
-const ctaBtn = {
-  display: 'inline-block',
-  padding: '8px 14px',
-  background: 'var(--accent-orange)',
-  color: '#faf7ef',
-  fontFamily: 'var(--font-mono)',
-  fontSize: 12,
-  fontWeight: 600,
-  borderRadius: 8,
-  textDecoration: 'none',
-  letterSpacing: '0.02em',
-};
-
-export function CardBody({ card, isMobile }: CardBodyProps) {
-  const mTitleStyle = {
-    ...titleStyle,
-    fontSize: isMobile ? 24 : 30,
-  };
-  const mFootStyle = {
-    ...footStyle,
-    fontSize: 12,
-    marginTop: isMobile ? 10 : 14,
-  };
-  const mCtaBtn = {
-    ...ctaBtn,
-    padding: isMobile ? '12px 18px' : '8px 14px',
-    fontSize: isMobile ? 13 : 12,
-    minWidth: isMobile ? 44 : 'auto',
-    minHeight: isMobile ? 44 : 'auto',
-  };
-
-  if (card.kind === 'intro') {
-    return (
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        <div
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: isMobile ? 16 : 19,
-            lineHeight: 1.5,
-            fontWeight: 500,
-            textWrap: 'pretty' as 'pretty',
-          }}
-        >
-          {card.body}
-        </div>
-        <div style={mFootStyle}>{card.foot}</div>
-      </div>
-    );
-  }
-
-  if (card.kind === 'quote') {
-    return (
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        <div
-          style={{
-            fontFamily: 'var(--font-serif)',
-            fontSize: isMobile ? 22 : 28,
-            lineHeight: 1.25,
-            fontStyle: 'italic',
-            color: '#f5f2e8',
-            textWrap: 'balance' as 'balance',
-          }}
-        >
-          {card.body}
-        </div>
-        <div style={mFootStyle}>{card.foot}</div>
-      </div>
-    );
-  }
-
-  if (card.kind === 'cta') {
-    return (
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        <div style={mTitleStyle}>{card.title}</div>
-        <div
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: isMobile ? 12 : 14,
-            lineHeight: 1.55,
-            color: 'rgba(245,242,232,0.85)',
-            marginTop: isMobile ? 8 : 10,
-            textWrap: 'pretty' as 'pretty',
-          }}
-        >
-          {card.body}
-        </div>
-        <div style={{ marginTop: isMobile ? 16 : 14 }}>
-          <a href="mailto:pradyumnarohan@gmail.com" style={mCtaBtn}>
-            {card.foot} →
-          </a>
-        </div>
-      </div>
-    );
-  }
-
-  // bullets
+export function CardBody({ card }: { card: Card }) {
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-      <div style={mTitleStyle}>{card.title}</div>
-      <ul style={{ listStyle: 'none', padding: 0, margin: isMobile ? '8px 0 0' : '10px 0 0' }}>
-        {card.items.map((t, i) => (
-          <li
-            key={i}
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: isMobile ? 12 : 13.5,
-              lineHeight: 1.55,
-              color: 'rgba(245,242,232,0.92)',
-              padding: isMobile ? '4px 0' : '5px 0',
-              display: 'flex',
-              gap: isMobile ? 8 : 10,
-            }}
-          >
-            <span style={{ color: 'var(--accent-orange)', flexShrink: 0 }}>▸</span>
-            <span style={{ textWrap: 'pretty' as 'pretty' }}>{t}</span>
-          </li>
-        ))}
-      </ul>
+    <div className={styles.body}>
+      {card.kind === 'intro' && (
+        <>
+          <div className={styles.intro}>{card.body}</div>
+          <div className={styles.foot}>{card.foot}</div>
+        </>
+      )}
+      {card.kind === 'quote' && (
+        <>
+          <div className={styles.quote}>{card.body}</div>
+          <div className={styles.foot}>{card.foot}</div>
+        </>
+      )}
+      {card.kind === 'cta' && (
+        <>
+          <div className={styles.title}>{card.title}</div>
+          <div className={styles.pitch}>{card.body}</div>
+          <div className={styles.action}>
+            <a href="mailto:pradyumnarohan@gmail.com" className={styles.button}>
+              {card.foot} →
+            </a>
+          </div>
+        </>
+      )}
+      {card.kind === 'bullets' && (
+        <>
+          <div className={styles.title}>{card.title}</div>
+          <ul className={styles.list}>
+            {card.items.map((t, i) => (
+              <li key={i}>
+                <span className={styles.tick}>▸</span>
+                <span className={styles.item}>{t}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

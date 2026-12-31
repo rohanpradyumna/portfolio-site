@@ -1,0 +1,48 @@
+/* The board is the wide layout only. The phone page keeps the same children in
+   normal flow, decided here rather than in JavaScript so the first paint is right. */
+@media (min-width: 769px) and (min-height: 501px), (min-width: 1025px) {
+  .stage {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: var(--stage-w);
+    height: var(--stage-h);
+    transform: var(--stage-fit);
+    transform-origin: 0 0;
+  }
+
+  .doors {
+    position: absolute;
+    top: var(--doors-y);
+    left: var(--doors-x);
+    z-index: 400;
+    width: var(--doors-w);
+  }
+}
+
+@media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
+  .stage {
+    position: relative;
+    z-index: 2;
+    overflow-x: clip;
+    /* The poster and the doors hang in this space. */
+    padding-top: var(--poster-h);
+  }
+
+  .doors {
+    position: absolute;
+    top: calc(var(--poster-h) - var(--door) * 0.78);
+    right: 0;
+    left: 0;
+    z-index: 40;
+  }
+}
+
+/* On its side: under the name, on the left half. */
+@media (max-height: 500px) and (max-width: 1024px) and (orientation: landscape) {
+  .doors {
+    right: 50%;
+    left: env(safe-area-inset-left);
+  }
+}

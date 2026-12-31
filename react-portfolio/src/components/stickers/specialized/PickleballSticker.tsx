@@ -2,21 +2,18 @@
 
 import React from 'react';
 import { Sticker, StickerProps } from '../base/Sticker';
-import { useResponsive } from '@/hooks/useDimensions';
 
 export function PickleballSticker(props: Omit<StickerProps, 'children'>) {
-  const { s } = useResponsive();
-
   return (
     <Sticker {...props}>
       <img
-        src="/assets/icons/racket.png"
+        src="/assets/icons/racket.webp"
         alt="Pickleball"
         draggable="false"
         loading="lazy"
         style={{
-          width: s(90),
-          height: s(90),
+          width: 90,
+          height: 90,
           objectFit: 'contain',
           pointerEvents: 'none',
         }}

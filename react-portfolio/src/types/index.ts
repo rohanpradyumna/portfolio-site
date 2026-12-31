@@ -75,6 +75,8 @@ export type CardKind = 'intro' | 'bullets' | 'quote' | 'cta';
 
 export interface BaseCard {
   kind: CardKind;
+  /** Lets something outside the deck ask for this card by name. */
+  id?: string;
 }
 
 export interface IntroCard extends BaseCard {

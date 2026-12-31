@@ -2320,6 +2320,16 @@
     padding-top: calc(84 * var(--u));
   }
 
+  .prose .backLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-secondary);
+    text-underline-offset: 4px;
+  }
+
   .prose .proseLead {
     font-size: max(calc(23 * var(--u)), 14px);
   }

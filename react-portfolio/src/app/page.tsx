@@ -3,17 +3,21 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { useResponsive } from '@/hooks/useDimensions';
+import { useLayout } from '@/hooks/useLayout';
 import { useSongAudio } from '@/hooks/useAudio';
-import { CardStack } from '@/components/cards';
+import { CardStack, type DeckHandle } from '@/components/cards';
 import { Modal, StoicWisdomModal, AIShowcaseModal, UmdRoll } from '@/components/modals';
 import { WorkDoors } from '@/components/work/WorkDoors';
 import { HatRack } from '@/components/hats/HatRack';
 import { EspressoFilm, preloadEspresso } from '@/components/espresso';
 import { EqBars } from '@/components/ui/EqBars';
 import { FixedCTA } from '@/components/ui/FixedCTA';
-import { DesktopStickers, Stage, MobileDragCanvas } from '@/components/layouts';
+import { DesktopStickers, Stage } from '@/components/layouts';
+import layoutStyles from '@/components/layouts/Stage.module.css';
+import { PocketPile, PocketPoster } from '@/components/pocket';
 import { COFFEE_MACHINE, DOORS, HUB } from '@/components/layouts/board';
 import { STOIC_QUOTES } from '@/data/quotes';
+import { STICKERS, type BoardHandlers } from '@/data/stickers';
 import { StoicQuote } from '@/types';
 import { placeOrbital, resolveCluster, positionsToObject } from '@/utils/layoutEngine';
 
@@ -42,12 +46,6 @@ export default function Home() {
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [keySequence, setKeySequence] = useState('');
 
-  // Client-side mount detection to avoid SSR/hydration mismatches
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   // Writing count drives the folder's "more to read" badge. Default to a sane
   // value so the badge renders immediately, then confirm against the live index
   // (tiny cached JSON) so the count never drifts as posts are added.
@@ -61,8 +59,10 @@ export default function Home() {
       .catch(() => {});
   }, []);
 
-  // Responsive state
+  // Responsive state. `layout` says which board to mount; everything the two share
+  // (name, doors, cards) is one set of elements that CSS arranges for each.
   const { isMobile, s, d } = useResponsive();
+  const layout = useLayout();
 
   // Audio
   const { togglePlay, stop } = useSongAudio('/assets/believer.m4a');
@@ -92,18 +92,12 @@ export default function Home() {
   }, []);
 
   // The usage hint retires after the first real interaction: once someone has
-  // touched the board they know how it works, and on phones it sits on stickers.
+  // touched the board they know how it works. Phones never show it.
   const [hintDone, setHintDone] = useState(false);
   useEffect(() => {
     const retire = () => setHintDone(true);
     window.addEventListener('pointerdown', retire, { once: true });
-    // On a phone, scrolling past the card is interaction too; the pinned hint
-    // shouldn't ride along over every sticker.
-    window.addEventListener('scroll', retire, { once: true, passive: true });
-    return () => {
-      window.removeEventListener('pointerdown', retire);
-      window.removeEventListener('scroll', retire);
-    };
+    return () => window.removeEventListener('pointerdown', retire);
   }, []);
 
   const aiOpenRef = useRef(false);
@@ -133,8 +127,8 @@ export default function Home() {
   }, [keySequence, modal]);
 
   // Portrait sizes (~23% larger than the original 170 x 255 base)
-  const portraitW = isMobile ? 120 : s(210);
-  const portraitH = isMobile ? 150 : s(315);
+  const portraitW = s(210);
+  const portraitH = s(315);
 
   // Calculate orbital positions in the fixed design canvas. These are constant:
   // the Stage handles all viewport scaling, so positions never depend on dims.
@@ -252,11 +246,13 @@ export default function Home() {
   }, []);
   const espressoFailed = useCallback(() => setModal('stoic'), []);
 
+  const deck = useRef<DeckHandle>(null);
+
   // Event handlers
-  const handlers = useMemo(
+  const handlers = useMemo<BoardHandlers>(
     () => ({
-      openLinkedIn: () => window.open('https://www.linkedin.com/in/rohanpradyumna/', '_blank'),
-      openEmail: () => (window.location.href = 'mailto:pradyumnarohan@gmail.com'),
+      openLinkedIn: () => window.open(STICKERS.linkedin.href, '_blank'),
+      openEmail: () => (window.location.href = STICKERS.email.href),
       charminarFact: () => setModal('charminar'),
       travelList: () => setModal('travel'),
       beachVibes: () => setModal('beach'),
@@ -272,9 +268,16 @@ export default function Home() {
       },
       terrapinFact: () => setModal('terrapin'),
       openHats: () => setModal('hats'),
-      openWriting: () => (window.location.href = '/blog.html'),
-      openWheel: () => (window.location.href = '/wheel'),
-      openCouncil: () => (window.location.href = '/council'),
+      showCard: (id: string) => {
+        deck.current?.show(id);
+        document.querySelector('[data-deck]')?.scrollIntoView({
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+          block: 'center',
+        });
+      },
+      openWriting: () => (window.location.href = STICKERS.writing.href),
+      openWheel: () => (window.location.href = STICKERS.wheel.href),
+      openCouncil: () => (window.location.href = STICKERS.council.href),
       // The film ends on the quote. If it can't load, the quote still gets served.
       brewCoffee: () => {
         pourQuote();
@@ -337,41 +340,6 @@ export default function Home() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  // Phones: the board first renders at the desktop size and only then swaps to
-  // the tall phone layout, so the browser's own scroll restore on Back runs
-  // against a short page and lands at the top. Remember the spot and put it back.
-  useEffect(() => {
-    const save = () => {
-      try {
-        sessionStorage.setItem('pf_board_scroll', String(Math.round(window.scrollY)));
-      } catch {}
-    };
-    window.addEventListener('pagehide', save);
-    return () => window.removeEventListener('pagehide', save);
-  }, []);
-  const restoredScroll = useRef(false);
-  useEffect(() => {
-    if (!isMobile || restoredScroll.current) return;
-    restoredScroll.current = true;
-    const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-    if (nav?.type !== 'back_forward') return;
-    let y = 0;
-    try {
-      y = Number(sessionStorage.getItem('pf_board_scroll')) || 0;
-    } catch {}
-    if (y <= 0) return;
-    // The phone canvas fills in over a few frames; wait until the page is tall enough.
-    let tries = 0;
-    const tick = () => {
-      if (document.documentElement.scrollHeight - window.innerHeight >= y || tries++ > 60) {
-        window.scrollTo(0, y);
-        return;
-      }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }, [isMobile]);
-
   return (
     // reducedMotion="user": the CSS reduced-motion rule can't reach framer's JS
     // springs, so this drops their transform motion and keeps the opacity fades.
@@ -384,7 +352,7 @@ export default function Home() {
       {/* Brand header */}
       <header className="brand">
         <h1 className="brand-title">
-          <span className="name">rohan</span>
+          <span className="name">rohan</span> <span className="surname">pradyumna</span>
           <span className="dot" aria-hidden="true" />
           <span className="sub">a sticker board by rohan pradyumna</span>
         </h1>
@@ -404,65 +372,22 @@ export default function Home() {
       {/* Persistent contact pill (appears after a short delay, outside the Stage) */}
       <FixedCTA />
 
-      {/* Main content */}
+      {/* Main content. Doors first, so the keyboard meets the work before the stickers. */}
       <main suppressHydrationWarning>
-        {isMobile ? (
-          <>
-            {/* Hero hook above the cards */}
-            <div
-              style={{
-                marginTop: 'calc(64px + env(safe-area-inset-top))',
-                padding: '0 24px',
-                textAlign: 'center',
-                fontFamily: 'var(--font-mono)',
-                // The fixed .board background paints above plain in-flow text;
-                // a positioned stacking context keeps the hero visible.
-                position: 'relative',
-                zIndex: 1,
-              }}
-            >
-              <div
-                aria-hidden="true"
-                style={{
-                  fontFamily: 'var(--font-serif)',
-                  fontStyle: 'italic',
-                  fontSize: 40,
-                  lineHeight: 1,
-                  letterSpacing: '-0.02em',
-                  color: 'var(--ink)',
-                  marginBottom: 10,
-                }}
-              >
-                Rohan Pradyumna
-              </div>
-              <p
-                style={{
-                  fontSize: 13,
-                  lineHeight: 1.4,
-                  color: 'var(--ink)',
-                  textWrap: 'balance',
-                }}
-              >
-                ai product manager
-                <br />
-                building YottaBuilder
-              </p>
-            </div>
-            <div style={{ position: 'relative', zIndex: 1, maxWidth: 520, margin: '20px auto 0', padding: '0 16px' }}>
-              <WorkDoors />
-            </div>
-            {/* Center card stack */}
-            <CardStack />
-            {/* Mobile: draggable pocket canvas below card */}
-            <MobileDragCanvas handlers={handlers} writingCount={writingCount} />
-          </>
-        ) : (
-          // Desktop: fixed design canvas, uniformly scaled to fit the viewport
-          <Stage bbox={bbox}>
-            {/* First in the DOM so the keyboard meets the work before the stickers. */}
-            <div style={{ position: 'absolute', left: DOORS.x, top: DOORS.y, width: DOORS.w, zIndex: 400 }}>
-              <WorkDoors />
-            </div>
+        <Stage bbox={bbox}>
+          <div
+            className={layoutStyles.doors}
+            style={
+              {
+                '--doors-x': `${DOORS.x}px`,
+                '--doors-y': `${DOORS.y}px`,
+                '--doors-w': `${DOORS.w}px`,
+              } as React.CSSProperties
+            }
+          >
+            <WorkDoors />
+          </div>
+          {layout === 'wide' ? (
             <DesktopStickers
               positions={positions}
               portraitW={portraitW}
@@ -470,9 +395,12 @@ export default function Home() {
               handlers={handlers}
               writingCount={writingCount}
             />
-            <CardStack />
-          </Stage>
-        )}
+          ) : (
+            <PocketPoster handlers={handlers} />
+          )}
+          <CardStack ref={deck} />
+          {layout !== 'wide' && <PocketPile handlers={handlers} writingCount={writingCount} />}
+        </Stage>
       </main>
 
       {/* Modals */}

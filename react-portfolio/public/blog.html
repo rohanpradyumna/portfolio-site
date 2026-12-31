@@ -2,17 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Writing · Rohan Pradyumna</title>
 
 <!-- SEO Meta Tags -->
 <meta name="description" content="Thoughts on vibe coding, AI, startups, and the immigrant founder experience. Writing by Rohan Pradyumna." />
 <meta name="author" content="Rohan Pradyumna" />
-<link rel="canonical" href="https://rohanpradyumna.vercel.app/blog" />
+<link rel="canonical" href="https://rohanpradyumna.vercel.app/blog.html" />
 
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content="website" />
-<meta property="og:url" content="https://rohanpradyumna.vercel.app/blog" />
+<meta property="og:url" content="https://rohanpradyumna.vercel.app/blog.html" />
 <meta property="og:title" content="Writing · Rohan Pradyumna" />
 <meta property="og:description" content="Thoughts on vibe coding, AI, startups, and the immigrant founder experience." />
 <meta property="og:image" content="https://rohanpradyumna.vercel.app/assets/rohan-casual.jpg" />
@@ -20,14 +20,14 @@
 
 <!-- Twitter Card -->
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:url" content="https://rohanpradyumna.vercel.app/blog" />
+<meta name="twitter:url" content="https://rohanpradyumna.vercel.app/blog.html" />
 <meta name="twitter:title" content="Writing · Rohan Pradyumna" />
 <meta name="twitter:description" content="Thoughts on vibe coding, AI, startups, and the immigrant founder experience." />
 <meta name="twitter:image" content="https://rohanpradyumna.vercel.app/assets/rohan-casual.jpg" />
 
 <!-- Favicon -->
-<link rel="icon" type="image/png" href="/assets/favicon.png" />
-<link rel="apple-touch-icon" href="/assets/favicon.png" />
+<link rel="icon" type="image/png" href="/assets/icons/favicon-256.png" />
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
 
 <!-- JSON-LD Structured Data: Blog -->
 <script type="application/ld+json">
@@ -36,7 +36,7 @@
   "@type": "Blog",
   "name": "Rohan Pradyumna's Writing",
   "description": "Thoughts on vibe coding, AI, startups, and the immigrant founder experience.",
-  "url": "https://rohanpradyumna.vercel.app/blog",
+  "url": "https://rohanpradyumna.vercel.app/blog.html",
   "author": {
     "@type": "Person",
     "name": "Rohan Pradyumna",
@@ -184,6 +184,7 @@
 
   .tag-pill {
     padding: 8px 16px;
+    line-height: normal;
     border-radius: 100px;
     font-family: 'Geist Mono', monospace;
     font-size: 12px;
@@ -386,6 +387,12 @@
     animation: spin 0.8s linear infinite;
     margin: 0 auto 16px;
   }
+  .loading-text {
+    font-family: 'Geist Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
   @keyframes spin {
     to { transform: rotate(360deg); }
   }
@@ -435,35 +442,87 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.8);
   }
 
-  /* Mobile */
-  @media (max-width: 768px) {
+  /* Phones, upright and on their side. The mark scrolls away with the page, so
+     it never sits on a card. */
+  @media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
     .brand {
-      top: 16px;
-      left: 16px;
+      position: absolute;
+      top: max(16px, env(safe-area-inset-top));
+      left: max(16px, env(safe-area-inset-left));
       gap: 6px;
     }
+
     .brand .name {
-      font-size: 26px;
+      font-size: 28px;
     }
+
     .brand .dot {
       width: 5px;
       height: 5px;
     }
+
     .brand .sub {
       display: none;
     }
+
     .content {
-      padding: 90px 16px 40px;
+      padding: 76px max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     }
+
     .page-title {
-      font-size: 36px;
+      font-size: 48px;
+      line-height: 1;
     }
+
+    .page-subtitle {
+      font-size: 14px;
+      line-height: 1.45;
+      margin-bottom: 20px;
+    }
+
+    .tag-filter {
+      gap: 10px 8px;
+      margin-bottom: 32px;
+    }
+
+    .tag-pill {
+      padding: 9px 14px;
+      font-size: 13px;
+    }
+
     .post-grid {
-      grid-template-columns: 1fr;
-      gap: 20px;
+      gap: 22px;
     }
+
     .post-card {
       transform: rotate(0deg) !important;
+      padding: 20px 18px 16px;
+    }
+
+    .post-card::before {
+      top: 46px;
+    }
+
+    .post-title {
+      font-size: 26px;
+      line-height: 1.12;
+      margin-bottom: 6px;
+    }
+
+    .post-excerpt {
+      font-size: 15px;
+      margin-bottom: 10px;
+    }
+
+    .post-date {
+      font-size: 12px;
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .post-grid {
+      grid-template-columns: 1fr;
     }
   }
 
@@ -481,12 +540,15 @@
     }
   }
 
-  @media (max-width: 380px) {
-    .brand .name {
-      font-size: 22px;
+  @media (prefers-reduced-motion: reduce) {
+    .post-card {
+      opacity: 1;
+      animation: none;
+      transform: rotate(var(--card-rot, 0deg));
     }
-    .page-title {
-      font-size: 30px;
+
+    .loading-spinner {
+      animation-duration: 3s;
     }
   }
 </style>
@@ -509,152 +571,90 @@
 
   <div id="root"></div>
 
-  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
-  <script src="https://unpkg.com/@babel/standalone@7.26.0/babel.min.js" crossorigin="anonymous"></script>
+  <!-- Plain JavaScript on purpose. This page used to download React and a 3MB
+       compiler to draw one list, which phones felt. -->
+  <script>
+const root = document.getElementById('root');
+const KNOWN_TAGS = ['ai', 'startups', 'philosophy', 'life'];
 
-  <script type="text/babel">
-const { useState, useEffect } = React;
-
-const TAG_COLORS = {
-  ai: 'ai',
-  startups: 'startups',
-  philosophy: 'philosophy',
-  life: 'life',
-};
-
-function TagFilter({ tags, activeTag, onTagChange }) {
-  const allTags = ['all', ...tags];
-
-  return (
-    <div className="tag-filter">
-      {allTags.map(tag => (
-        <button
-          key={tag}
-          className={`tag-pill ${tag} ${activeTag !== tag ? 'inactive' : ''}`}
-          onClick={() => onTagChange(tag)}
-        >
-          {tag === 'all' ? 'all posts' : tag}
-        </button>
-      ))}
-    </div>
-  );
+function el(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children);
+  return node;
 }
 
-function PostCard({ post }) {
-  return (
-    <a href={`/blog/${post.slug}`} className="post-card">
-      <div className="push-pin"></div>
-      <div className="post-tags">
-        {post.tags.map(tag => (
-          <span key={tag} className={`post-tag ${TAG_COLORS[tag] || ''}`}>
-            {tag}
-          </span>
-        ))}
-      </div>
-      <h2 className="post-title">{post.title}</h2>
-      <p className="post-excerpt">{post.excerpt}</p>
-      <div className="post-date">{formatDate(post.date)}</div>
-    </a>
-  );
-}
-
+// A bare date is midnight UTC: say so, or it reads as the day before in America.
 function formatDate(dateStr) {
-  const date = new Date(dateStr);
-  return date.toLocaleDateString('en-US', {
+  return new Date(dateStr).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
-    day: 'numeric'
+    day: 'numeric',
+    timeZone: 'UTC',
   });
 }
 
-function Blog() {
-  const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [activeTag, setActiveTag] = useState('all');
+function postCard(post) {
+  const card = el('a', 'post-card',
+    el('div', 'push-pin'),
+    el('div', 'post-tags', ...post.tags.map((tag) => el('span', `post-tag ${KNOWN_TAGS.includes(tag) ? tag : ''}`, tag))),
+    el('h2', 'post-title', post.title),
+    el('p', 'post-excerpt', post.excerpt),
+    el('div', 'post-date', formatDate(post.date)),
+  );
+  card.href = `/blog/${post.slug}`;
+  return card;
+}
 
-  useEffect(() => {
-    fetch('/posts/index.json')
-      .then(res => {
-        if (!res.ok) throw new Error('Failed to load posts');
-        return res.json();
-      })
-      .then(data => {
-        // Sort by date descending
-        data.sort((a, b) => new Date(b.date) - new Date(a.date));
-        setPosts(data);
-        setLoading(false);
-      })
-      .catch(err => {
-        console.error('Error loading posts:', err);
-        setError(err.message);
-        setLoading(false);
-      });
-  }, []);
+function message(icon, text) {
+  return el('div', 'empty-state', el('div', 'empty-state-icon', icon), el('div', 'empty-state-text', text));
+}
 
-  // Get unique tags from all posts
-  const allTags = [...new Set(posts.flatMap(p => p.tags))].sort();
+function show(posts) {
+  const tags = [...new Set(posts.flatMap((p) => p.tags))].sort();
+  const list = el('div', 'post-list');
 
-  // Filter posts by active tag
-  const filteredPosts = activeTag === 'all'
-    ? posts
-    : posts.filter(p => p.tags.includes(activeTag));
+  const pills = ['all', ...tags].map((tag) => {
+    const pill = el('button', `tag-pill ${tag}`, tag === 'all' ? 'all posts' : tag);
+    pill.type = 'button';
+    pill.addEventListener('click', () => pick(tag));
+    return [tag, pill];
+  });
 
-  if (loading) {
-    return (
-      <div className="content">
-        <div className="loading">
-          <div className="loading-spinner"></div>
-          <div style={{ fontFamily: "'Geist Mono', monospace", fontSize: 12, color: 'var(--ink-2)' }}>
-            loading posts...
-          </div>
-        </div>
-      </div>
-    );
+  function pick(active) {
+    for (const [tag, pill] of pills) {
+      pill.classList.toggle('inactive', tag !== active);
+      pill.setAttribute('aria-pressed', String(tag === active));
+    }
+    const shown = active === 'all' ? posts : posts.filter((p) => p.tags.includes(active));
+    list.replaceChildren(shown.length ? el('div', 'post-grid', ...shown.map(postCard)) : message(':/', 'no posts with that tag yet'));
   }
 
-  if (error) {
-    return (
-      <div className="content">
-        <div className="empty-state">
-          <div className="empty-state-icon">:(</div>
-          <div className="empty-state-text">failed to load posts</div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="content">
-      <h1 className="page-title">writing</h1>
-      <p className="page-subtitle">thoughts on building, startups, and life as an immigrant founder</p>
-
-      {allTags.length > 0 && (
-        <TagFilter
-          tags={allTags}
-          activeTag={activeTag}
-          onTagChange={setActiveTag}
-        />
-      )}
-
-      {filteredPosts.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-state-icon">:/</div>
-          <div className="empty-state-text">no posts with that tag yet</div>
-        </div>
-      ) : (
-        <div className="post-grid" key={activeTag}>
-          {filteredPosts.map(post => (
-            <PostCard key={post.slug} post={post} />
-          ))}
-        </div>
-      )}
-    </div>
+  const filter = el('div', 'tag-filter', ...pills.map(([, pill]) => pill));
+  pick('all');
+  root.replaceChildren(
+    el('main', 'content',
+      el('h1', 'page-title', 'writing'),
+      el('p', 'page-subtitle', 'thoughts on building, startups, and life as an immigrant founder'),
+      ...(tags.length ? [filter] : []),
+      list,
+    )
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<Blog />);
+const loadingText = el('div', 'loading-text', 'loading posts...');
+root.append(el('div', 'content', el('div', 'loading', el('div', 'loading-spinner'), loadingText)));
+
+fetch('/posts/index.json')
+  .then((res) => {
+    if (!res.ok) throw new Error('Failed to load posts');
+    return res.json();
+  })
+  .then((posts) => show(posts.sort((a, b) => new Date(b.date) - new Date(a.date))))
+  .catch((err) => {
+    console.error('Error loading posts:', err);
+    root.replaceChildren(el('div', 'content', message(':(', 'failed to load posts')));
+  });
   </script>
 </body>
 </html>

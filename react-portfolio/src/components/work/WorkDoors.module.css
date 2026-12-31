@@ -90,22 +90,23 @@
   }
 }
 
+/* Phones: one thumb each, sized by the poster they stand on (--door, globals.css). */
 @media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
   .doors {
-    gap: 16px;
+    gap: calc(var(--door) * 0.08);
   }
 
   .door {
-    width: 156px;
-    height: 112px;
+    width: var(--door);
+    height: calc(var(--door) * 0.717);
   }
 
   .name {
-    bottom: 11px;
-    font-size: 31px;
+    bottom: calc(var(--door) * 0.071);
+    font-size: calc(var(--door) * 0.197);
   }
 
   .projects .name {
-    bottom: 13px;
+    bottom: calc(var(--door) * 0.087);
   }
 }

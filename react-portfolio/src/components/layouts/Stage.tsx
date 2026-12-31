@@ -2,7 +2,8 @@
 
 import React, { useCallback, useMemo } from 'react';
 import { MotionConfig } from 'framer-motion';
-import { useDimensions, DESIGN_W, DESIGN_H } from '@/hooks/useDimensions';
+import { useResponsive, DESIGN_W, DESIGN_H } from '@/hooks/useDimensions';
+import styles from './Stage.module.css';
 
 // Viewport breathing room (px) kept around the content on every edge.
 const VIEWPORT_MARGIN = 32;
@@ -34,6 +35,9 @@ interface ContentBox {
  * framer-motion already compensates for a scaled ancestor when dragging, so
  * stickers/cards inside the stage still track the cursor 1:1. (Do NOT add a
  * transformPagePoint correction, which double-corrects and breaks drag tracking.)
+ *
+ * On phones there is no board to fit: Stage.module.css drops the transform and the
+ * same children flow down the page.
  */
 export function Stage({
   bbox,
@@ -42,7 +46,7 @@ export function Stage({
   bbox: ContentBox | null;
   children: React.ReactNode;
 }) {
-  const { w: vw, h: vh } = useDimensions();
+  const { dims: { w: vw, h: vh }, isMobile } = useResponsive();
 
   const { scale, tx, ty } = useMemo(() => {
     if (!bbox || bbox.w <= 0 || bbox.h <= 0) {
@@ -78,25 +82,23 @@ export function Stage({
   // as exactly the cursor delta → true 1:1 tracking. Scoped here so it only ever
   // touches the scaled subtree (stickers + cards); modals live outside the Stage.
   const transformPagePoint = useCallback(
-    (point: { x: number; y: number }) => ({ x: point.x / scale, y: point.y / scale }),
-    [scale]
+    (point: { x: number; y: number }) => (isMobile ? point : { x: point.x / scale, y: point.y / scale }),
+    [scale, isMobile]
   );
 
   return (
     <MotionConfig transformPagePoint={transformPagePoint}>
       <div
         data-stage
+        className={styles.stage}
         suppressHydrationWarning
-        style={{
-          position: 'fixed',
-          left: 0,
-          top: 0,
-          width: DESIGN_W,
-          height: DESIGN_H,
-          transform: `translate(${tx}px, ${ty}px) scale(${scale})`,
-          transformOrigin: '0 0',
-          zIndex: 1,
-        }}
+        style={
+          {
+            '--stage-w': `${DESIGN_W}px`,
+            '--stage-h': `${DESIGN_H}px`,
+            '--stage-fit': `translate(${tx}px, ${ty}px) scale(${scale})`,
+          } as React.CSSProperties
+        }
       >
         {children}
       </div>

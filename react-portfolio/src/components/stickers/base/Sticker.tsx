@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useLayoutEffect, useSyncExternalStore } from 'react';
+import React, { useRef, useSyncExternalStore } from 'react';
 import { motion, PanInfo, useMotionValue, useReducedMotion, animate } from 'framer-motion';
 import { useAudio } from '@/hooks/useAudio';
 import { Position } from '@/types';
@@ -72,18 +72,6 @@ export interface StickerProps {
   /** Ms before the entrance starts; ignored under reduced motion. */
   entranceDelay?: number;
   scale?: number;
-  /** Bounds the drag so the sticker can't be flung out of its container (mobile canvas). */
-  dragConstraints?: React.RefObject<Element | null>;
-  /** Skip the 140px magnetic grid snap; the desktop grid feels wrong in a small canvas. */
-  disableSnap?: boolean;
-  /** Let vertical swipes scroll the page (touch-action: pan-y) instead of dragging the
-      sticker; without this, a scroll gesture that starts on a sticker hijacks the page. */
-  allowPageScroll?: boolean;
-  /** Spring back to the home position after a drag and disable fling momentum. Used by
-      every mobile sticker: a scroll swipe that brushes a sticker fires pointercancel,
-      which framer treats as a drag end WITH the swipe's velocity, so without this the
-      sticker gets flung across the canvas and parked on top of its neighbors. */
-  snapBackHome?: boolean;
   /** Quiet mono chip naming what's inside; revealed on hover (real pointers only). */
   peekLabel?: string;
 }
@@ -101,10 +89,6 @@ export function Sticker({
   style = {},
   entrance = 'near',
   entranceDelay = 0,
-  dragConstraints,
-  disableSnap = false,
-  allowPageScroll = false,
-  snapBackHome = false,
   peekLabel,
 }: StickerProps) {
   // Use refs instead of state to avoid re-renders during drag
@@ -121,16 +105,6 @@ export function Sticker({
   const reduceMotion = useReducedMotion();
   const enter = entrance === 'none' ? null : ENTRANCES[entrance];
   const grows = !!enter && enter.from < 1;
-
-  // framer-motion force-sets touch-action: none on drag-enabled elements,
-  // overriding the style prop, so re-apply pan-y on the DOM node after every
-  // render. With pan-y the browser owns vertical pans (page scroll fires
-  // pointercancel and aborts the drag) while horizontal drags still work.
-  useLayoutEffect(() => {
-    if (allowPageScroll && elementRef.current) {
-      elementRef.current.style.touchAction = 'pan-y';
-    }
-  });
 
   const handleDragStart = () => {
     playTapSound();
@@ -151,20 +125,12 @@ export function Sticker({
     }
   };
 
-  const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, _info: PanInfo) => {
+  const handleDragEnd = () => {
     if (hasMoved.current) {
       zIndexRef.current = zBase + 10;
 
-      // Spring home after a drag. dragSnapToOrigin won't do: it animates the
-      // motion values to 0, not to the seeded `initial` position.
-      if (snapBackHome) {
-        animate(x, initial.x, { type: 'spring', stiffness: 280, damping: 26 });
-        animate(y, initial.y, { type: 'spring', stiffness: 280, damping: 26 });
-      }
-
-      // Check for magnetic snap after momentum settles (skipped on mobile canvas
-      // where the 140px desktop grid would feel wrong in a ~360px space).
-      if (!disableSnap) setTimeout(() => {
+      // Check for magnetic snap after momentum settles
+      setTimeout(() => {
         const currentX = x.get();
         const currentY = y.get();
         const snapX = findSnapPoint(currentX);
@@ -218,16 +184,10 @@ export function Sticker({
         rotate: initial.rot || 0,
         zIndex: zBase,
         cursor: 'grab',
-        touchAction: allowPageScroll ? 'pan-y' : 'none',
+        touchAction: 'none',
         ...style,
       }}
-      // Phones drag sideways only. framer's pan session adds window scroll to the
-      // drag while it is live, and iOS keeps it live through a scroll, so a y axis
-      // let the sticker ride the page down over its neighbours. Vertical is the page's.
-      drag={allowPageScroll ? 'x' : true}
-      dragDirectionLock={allowPageScroll}
-      dragConstraints={dragConstraints}
-      dragMomentum={!snapBackHome}
+      drag
       dragElastic={0.12}
       dragTransition={{
         power: 0.15,
@@ -238,11 +198,6 @@ export function Sticker({
       // On touch, a press is usually the start of a scroll: grow only once it is really a drag.
       whileTap={coarse ? undefined : { scale: 1.08 }}
       onPointerDown={handlePointerDown}
-      // The browser took the touch for a scroll: whatever moved goes home.
-      onPointerCancel={snapBackHome ? () => {
-        animate(x, initial.x, { type: 'spring', stiffness: 280, damping: 26 });
-        animate(y, initial.y, { type: 'spring', stiffness: 280, damping: 26 });
-      } : undefined}
       onDragStart={handleDragStart}
       onDrag={handleDrag}
       onDragEnd={handleDragEnd}

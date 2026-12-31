@@ -138,6 +138,11 @@ html {
   color: var(--ink);
 }
 
+/* The phone homepage sets the name in full. */
+.brand .surname {
+  display: none;
+}
+
 .brand .dot {
   width: 6px;
   height: 6px;
@@ -228,89 +233,85 @@ html {
     padding-bottom: calc(72px + env(safe-area-inset-bottom));
   }
 
+  /* The phone homepage opens on a poster: the name in two lines, Rohan standing in
+     front of it, the work doors at his feet. The header, the doors and the
+     stickers live in different components, so they share its measurements here.
+     svh, so the doors clear the browser's bars. */
+  :root {
+    --k: 1;
+    --poster-h: clamp(500px, calc(100svh - 36px), calc(700px * var(--k)));
+    --name: min(24.9vw, calc(var(--poster-h) * 0.168));
+    /* Rohan's cap comes up to the foot of the second line. */
+    --figure-h: calc(var(--poster-h) - var(--name) * 1.62 - 22px);
+    --door: min(43vw, 270px);
+  }
+
   .brand {
-    top: max(16px, env(safe-area-inset-top));
-    left: max(16px, env(safe-area-inset-left));
-    gap: 6px;
-    /* Faint readability backdrop: the page scrolls under the fixed chrome */
-    background: rgba(250, 247, 239, 0.7);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    padding: 2px 10px;
-    border-radius: 8px;
-  }
-
-  .brand .name {
-    font-size: 28px;
-  }
-
-  .brand .dot {
-    width: 5px;
-    height: 5px;
-  }
-
-  /* Visually hidden, not display:none, so the h1 keeps its full name */
-  .brand .sub {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
+    z-index: 1;
+    top: calc(12px + env(safe-area-inset-top));
+    left: max(14px, env(safe-area-inset-left));
   }
 
-  .corner {
-    top: max(16px, env(safe-area-inset-top));
-    right: max(16px, env(safe-area-inset-right));
-    gap: 10px;
-    font-size: 11px;
-    background: rgba(250, 247, 239, 0.7);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    padding: 4px 10px;
-    border-radius: 8px;
+  .brand-title {
+    display: block;
   }
 
-  .hint {
-    bottom: max(10px, env(safe-area-inset-bottom));
-    left: 50%;
-    right: auto;
-    transform: translateX(-50%);
-    font-size: 12px;
-    text-align: center;
-    white-space: nowrap;
-    /* Faint readability backdrop so the hint stays legible over stickers */
-    background: rgba(250, 247, 239, 0.7);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    padding: 4px 10px;
-    border-radius: 8px;
+  .brand .name,
+  .brand .surname {
+    display: block;
+    font-size: var(--name);
+    line-height: 0.8;
+    letter-spacing: -0.045em;
   }
 
-  .hint.hint-done {
-    transform: translateX(-50%) translateY(6px);
+  .brand .surname {
+    display: block;
+    color: var(--ink);
   }
-}
 
-/* A phone on its side is too short for a pinned hint: it would sit on the card. */
-@media (max-height: 500px) and (max-width: 1024px) {
-  .hint {
+  /* The full name is right there, and the phone has its own clock. */
+  .brand .dot,
+  .brand .sub,
+  .corner,
+  .hint,
+  .board-light {
     display: none;
   }
+
+  /* An open sheet or takeover holds the page still behind it. */
+  html:has([aria-modal='true']) {
+    overflow: hidden;
+  }
 }
 
-@media (max-width: 380px) {
-  .brand .name {
-    font-size: 22px;
-  }
+@media (min-width: 360px) and (max-width: 374px) {
+  :root { --k: 0.93; }
+}
 
-  .corner {
-    font-size: 11px;
-    gap: 8px;
-  }
+@media (max-width: 359px) {
+  :root { --k: 0.83; }
+}
 
-  .hint {
-    font-size: 11px;
+@media (min-width: 405px) and (max-width: 519px) {
+  :root { --k: 1.08; }
+}
+
+@media (min-width: 520px) and (max-width: 768px) and (min-height: 501px) {
+  :root { --k: 1.45; }
+}
+
+@media (min-width: 700px) and (max-width: 768px) and (min-height: 501px) {
+  :root { --k: 1.7; }
+}
+
+@media (max-height: 500px) and (max-width: 1024px) and (orientation: landscape) {
+  :root {
+    --k: 1;
+    --poster-h: clamp(300px, calc(100svh - 24px), 460px);
+    --name: min(11.6vw, calc(var(--poster-h) * 0.3));
+    --figure-h: calc(var(--poster-h) - 14px);
+    --door: min(21vw, 190px);
   }
 }
 

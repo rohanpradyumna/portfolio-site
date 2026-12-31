@@ -195,34 +195,43 @@
   border-bottom: 2px solid var(--ink);
 }
 
-@media (max-width: 768px) {
-  .postBrand { top: 16px; left: 16px; gap: 6px; }
-  .postBrand .name { font-size: 26px; }
+@media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
+  /* The page itself scrolls on phones: the browser's bars tuck away, a tap on the
+     status bar goes to the top, and the mark leaves with the page instead of
+     sitting on the words. */
+  .postScroll { position: relative; inset: auto; overflow: visible; }
+  .postBrand { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); gap: 6px; }
+  .postBrand .name { font-size: 28px; }
   .postBrand .dot { width: 5px; height: 5px; }
   .postBrand .sub { display: none; }
-  .postContentWrap { padding: 90px 16px 60px; }
-  .postTitle { font-size: 32px; }
-  .postBody { font-size: 16px; }
-  .postBody h2 { font-size: 24px; }
-  .postBody h3 { font-size: 20px; }
+  .postContentWrap { padding: 72px max(20px, env(safe-area-inset-right)) 64px max(20px, env(safe-area-inset-left)); }
+  .backLink { font-size: 13px; }
+  .postHeader { margin-bottom: 28px; }
+  .postTitle { font-size: 36px; line-height: 1.08; letter-spacing: -0.01em; text-wrap: balance; }
+  .postMeta { font-size: 13px; }
+  .listenButton { min-height: 44px; padding-inline: 16px 18px; font-size: 13px; }
+  .postBody { font-size: 17px; line-height: 1.62; }
+  .postBody p, .postBody ul, .postBody ol { margin-bottom: 1.15em; }
+  .postBody h2 { font-size: 28px; line-height: 1.15; margin-top: 1.5em; margin-bottom: 0.5em; }
+  .postBody h3 { font-size: 22px; line-height: 1.2; }
   .postBody pre { padding: 16px; font-size: 13px; border-radius: 8px; }
-  .postBody table { font-size: 0.82em; }
-  .postBody th, .postBody td { padding: 8px 10px; }
+  /* A wide table slides on its own rather than squeezing every column. */
+  .postBody table { display: block; overflow-x: auto; font-size: 14px; }
+  .postBody th, .postBody td { min-width: 120px; padding: 8px 10px; }
 }
 
 /* Touch: 44px hit areas with no visual change. Vertical padding on an inline
    link grows its hit box without moving the line box, so prose keeps its rhythm. */
 @media (pointer: coarse) {
   .postBrand a::after { content: ""; position: absolute; inset: -8px -10px; }
-  .backLink { padding-block: 14px; margin-block: -14px 18px; }
+  .backLink { padding-block: 14px; margin-block: -14px 6px; }
   .postBody a { position: relative; padding-block: 14px; }
   /* A list of links (a post's sources) is a stack of tap targets: give each row 44px. */
   .postBody li:has(> a:only-child) { margin-bottom: 1.1em; }
 }
 
 @media (max-width: 380px) {
-  .postBrand .name { font-size: 22px; }
-  .postTitle { font-size: 28px; }
+  .postTitle { font-size: 32px; }
 }
 
 /* Read aloud */

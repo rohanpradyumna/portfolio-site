@@ -18,10 +18,11 @@ npm run dev      # next dev (Turbopack) — http://localhost:3000
 npm run build    # next build
 npm run start    # serve production build
 npm run lint     # eslint (flat config: core-web-vitals + typescript)
-npx tsc --noEmit # typecheck (no test suite exists)
+npx tsc --noEmit # typecheck
+npm test         # vitest: pure logic only (council, card deck, phone sticker gestures)
 ```
 
-There are **no automated tests**. Verification is done visually (often via the Playwright MCP browser tools) and with `tsc --noEmit`.
+The unit tests cover pure logic; nothing renders. Verify anything visual in a browser (often via the Playwright MCP tools), alongside `tsc --noEmit`.
 
 Deploy is manual, run from the **repo root** (not `react-portfolio/`): `vercel --prod --yes`. The linked Vercel project's Root Directory setting is `react-portfolio`, so invoking the CLI from inside that folder doubles the path and fails ("...react-portfolio/react-portfolio does not exist"). The `.vercel` project link lives at the repo root for this reason. Do this only when explicitly asked.
 
@@ -48,8 +49,10 @@ framer-motion does **NOT** auto-compensate for a plain-CSS-transformed ancestor.
 
 `src/app/page.tsx` (`Home`) is the single orchestrator. It owns all modal state, computes orbital positions, and decides mobile vs desktop:
 
-- **Desktop:** `<Stage bbox={bbox}>` wraps `<WorkDoors/>` + `<DesktopStickers/>` + `<CardStack/>`. Both are scaled.
-- **Mobile** (`useResponsive().isMobile`: width 768 or less, or a phone on its side): `<WorkDoors/>` + `<CardStack/>` + `<MobileDragCanvas/>` (no Stage).
+- **Both layouts share one tree:** `<Stage>` holds `<WorkDoors/>`, the stickers and `<CardStack/>`. The name, doors and cards exist once and CSS arranges them; only the sticker layer differs.
+- **Desktop:** `<DesktopStickers/>`, with the Stage's transform applied.
+- **Phones:** `<PocketPoster/>` before the deck and `<PocketPile/>` after it. `Stage.module.css` drops the transform and the children flow down the page.
+- `useLayout()` picks the sticker layer. The server renders the phone one (hidden by CSS on wide screens), so a phone's first paint is already right. Don't size anything shared from `isMobile` in JS, or that flash comes back.
 - **Modals are siblings of `<main>`, OUTSIDE the Stage** — so they render at true viewport scale and are unaffected by the board transform.
 
 ### Orbital layout + collision resolution
@@ -59,6 +62,14 @@ framer-motion does **NOT** auto-compensate for a plain-CSS-transformed ancestor.
 - `resolveCluster(items, obstacles, {pad})` — the active overlap resolver. Minimal-translation push-apart with **immovable obstacles** (the center card with the work doors under it, and the bottom-left coffee machine) and a weak spring back toward each sticker's orbital home, preserving the hand-placed feel. (`resolveOverlaps`/`resolveOverlapsSimple` are older, unused variants.)
 
 In `page.tsx`, the `{ positions, bbox }` `useMemo` is the layout brain: it places the `raw` orbital array, applies a gentle radial `PULL` factor to tighten the cluster, resolves collisions against the hub (card deck + work doors) and coffee-machine obstacles, both defined in `src/components/layouts/board.ts`, and derives the symmetric `bbox` the Stage consumes.
+
+### The phone homepage
+
+`src/components/pocket/`: a poster (name, Rohan, the work doors, who-he-is stickers), the card deck, then a pile of everything else. Nothing is pinned over it.
+
+- **Placement is all CSS** (`Pocket.module.css`): each sticker's middle in percent, tilt and size. `--k`, `--poster-h`, `--name`, `--figure-h` and `--door` in `globals.css` size the poster and are shared by the header, the doors and the stickers. The poster is measured in `svh` so both doors clear the browser's bars.
+- **Gestures** (`PocketSticker.tsx`, rules in `gesture.ts`): vertical swipes always scroll. Holding a sticker, or pulling it sideways, peels it off, and it stays where it is dropped. Stickers that leave the page are real links.
+- Labels, links and icons are in `data/stickers.ts`, shared with the desktop board. The art comes from the same files (`EmailArt`, `WheelArt` and so on in `stickers/specialized/`). A new sticker needs a place in both layouts.
 
 ### Stickers
 
@@ -94,9 +105,9 @@ The coffee machine sticker opens `src/components/espresso/EspressoFilm.tsx`, a 1
 
 Posts are plain Markdown in `react-portfolio/public/posts/<slug>.md` with a YAML-ish frontmatter block (`title`, `slug`, `date`, `tags`, `excerpt`, `published`). To publish a new post: (1) add the `<slug>.md` file, and (2) add a matching entry to `public/posts/index.json` (the list `blog.html` reads).
 
-`/blog/:slug` is a **native Next.js route** at `src/app/blog/[slug]/page.tsx` — it parses the markdown with marked.js, generates per-post share cards via the colocated `opengraph-image.tsx`, and renders with the styles in `post.css`. The blog listing at `/blog.html` is still a static file in `public/`. The WRITING folder sticker's count badge is driven by a fetch of `index.json` in `page.tsx`, so the badge updates automatically when `index.json` grows.
+`/blog/:slug` is a **native Next.js route** at `src/app/blog/[slug]/page.tsx` — it parses the markdown with marked.js, generates per-post share cards via the colocated `opengraph-image.tsx`, and renders with the styles in `post.css`. The blog listing at `/blog.html` is still a static file in `public/`, in plain JavaScript with no libraries: keep it that way, phones feel it. The WRITING folder sticker's count badge is driven by a fetch of `index.json` in `page.tsx`, so the badge updates automatically when `index.json` grows.
 
-The blog post page wraps its article in a `.postScroll` div (`position: fixed; inset: 0; overflow-y: auto`) so it scrolls independently of `globals.css`'s `overflow: hidden` on the body (which the sticker board needs).
+The blog post page wraps its article in a `.postScroll` div (`position: fixed; inset: 0; overflow-y: auto`; plain page scroll on phones) so it scrolls independently of `globals.css`'s `overflow: hidden` on the body (which the sticker board needs).
 
 ## Design system
 

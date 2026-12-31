@@ -18,6 +18,7 @@ import {
   CouncilSticker,
   HatRackSticker,
 } from '@/components/stickers';
+import { STICKERS, type BoardHandlers } from '@/data/stickers';
 import { COFFEE_MACHINE, HUB } from './board';
 
 // Render boxes for the center math; anything unlisted is close enough to 100x100.
@@ -30,25 +31,7 @@ interface DesktopStickersProps {
   portraitW: number;
   portraitH: number;
   writingCount?: number;
-  handlers: {
-    openLinkedIn: () => void;
-    openEmail: () => void;
-    charminarFact: () => void;
-    travelList: () => void;
-    beachVibes: () => void;
-    pickleballVibes: () => void;
-    cameraVibes: () => void;
-    coffeeVibes: () => void;
-    gymVibes: () => void;
-    portraitClick: () => void;
-    toggleMusic: () => void;
-    terrapinFact: () => void;
-    openHats: () => void;
-    openWriting: () => void;
-    openWheel: () => void;
-    openCouncil: () => void;
-    brewCoffee: () => void | Promise<void>;
-  };
+  handlers: BoardHandlers;
 }
 
 export function DesktopStickers({
@@ -117,7 +100,7 @@ export function DesktopStickers({
       {/* Portrait */}
       <PhotoSticker
         id="portrait"
-        src="/assets/rohan-casual-cut.webp"
+        src={STICKERS.portrait.image}
         w={portraitW}
         h={portraitH}
         initial={positions.portrait || { x: 0, y: 0, rot: 0 }}
@@ -125,31 +108,31 @@ export function DesktopStickers({
         noBorder={true}
         onClick={handlers.portraitClick}
         entrance="lead"
-        peekLabel="that's me"
+        peekLabel={STICKERS.portrait.peek}
       />
 
       {/* Location stickers */}
       <ImageSticker
         id="charminar"
-        src="/assets/icons/charminar.png"
+        src={STICKERS.charminar.image}
         size={s(116)}
         initial={positions.charminar || { x: 0, y: 0, rot: 0 }}
         zBase={8}
         onClick={handlers.charminarFact}
         {...enter('charminar')}
-        peekLabel="hyderabad"
+        peekLabel={STICKERS.charminar.peek}
       />
 
       {/* Communication */}
       <ImageSticker
         id="linkedin"
-        src="/assets/icons/linkedin.png"
+        src={STICKERS.linkedin.image}
         size={s(92)}
         initial={positions.linkedin || { x: 0, y: 0, rot: 0 }}
         zBase={10}
         onClick={handlers.openLinkedIn}
         {...enter('linkedin')}
-        peekLabel="linkedin ↗"
+        peekLabel={STICKERS.linkedin.peek}
       />
       <EmailSticker
         id="email"
@@ -157,29 +140,29 @@ export function DesktopStickers({
         zBase={10}
         onClick={handlers.openEmail}
         {...enter('email')}
-        peekLabel="say hi"
+        peekLabel={STICKERS.email.peek}
       />
 
       {/* Travel */}
       <ImageSticker
         id="plane"
-        src="/assets/icons/plane.png"
+        src={STICKERS.plane.image}
         size={s(104)}
         initial={positions.plane || { x: 0, y: 0, rot: 0 }}
         zBase={7}
         onClick={handlers.travelList}
         {...enter('plane')}
-        peekLabel="where i've been"
+        peekLabel={STICKERS.plane.peek}
       />
       <ImageSticker
         id="beach"
-        src="/assets/icons/beach.png"
+        src={STICKERS.beach.image}
         size={s(98)}
         initial={positions.beach || { x: 0, y: 0, rot: 0 }}
         zBase={7}
         onClick={handlers.beachVibes}
         {...enter('beach')}
-        peekLabel="beach brain"
+        peekLabel={STICKERS.beach.peek}
       />
 
       {/* Hobbies / lifestyle */}
@@ -189,17 +172,17 @@ export function DesktopStickers({
         zBase={7}
         onPlay={handlers.toggleMusic}
         {...enter('headphones')}
-        peekLabel="press play"
+        peekLabel={STICKERS.airpods.peek}
       />
       <ImageSticker
         id="coffee"
-        src="/assets/icons/coffee.png"
+        src={STICKERS.coffee.image}
         size={s(88)}
         initial={positions.coffee || { x: 0, y: 0, rot: 0 }}
         zBase={7}
         onClick={handlers.coffeeVibes}
         {...enter('coffee')}
-        peekLabel="coffee talk"
+        peekLabel={STICKERS.coffee.peek}
       />
       <CameraSticker
         id="camera"
@@ -207,17 +190,17 @@ export function DesktopStickers({
         zBase={7}
         onClick={handlers.cameraVibes}
         {...enter('camera')}
-        peekLabel="street photos"
+        peekLabel={STICKERS.camera.peek}
       />
       <ImageSticker
         id="gym"
-        src="/assets/icons/gym.png"
+        src={STICKERS.gym.image}
         size={s(96)}
         initial={positions.gym || { x: 0, y: 0, rot: 0 }}
         zBase={7}
         onClick={handlers.gymVibes}
         {...enter('gym')}
-        peekLabel="the grind"
+        peekLabel={STICKERS.gym.peek}
       />
       <PickleballSticker
         id="pickleball"
@@ -225,17 +208,17 @@ export function DesktopStickers({
         zBase={7}
         onClick={handlers.pickleballVibes}
         {...enter('pickleball')}
-        peekLabel="racket sports"
+        peekLabel={STICKERS.pickleball.peek}
       />
       <ImageSticker
         id="terrapin"
-        src="/assets/icons/terrapin.png"
+        src={STICKERS.terrapin.image}
         size={s(96)}
         initial={positions.terrapin || { x: 0, y: 0, rot: 0 }}
         zBase={7}
         onClick={handlers.terrapinFact}
         {...enter('terrapin')}
-        peekLabel="go terps"
+        peekLabel={STICKERS.terrapin.peek}
       />
 
       {/* What you get - Hat rack sticker */}
@@ -246,7 +229,7 @@ export function DesktopStickers({
         onClick={handlers.openHats}
         {...enter('hats')}
         title="what you get · pick a hat"
-        peekLabel="try on a hat →"
+        peekLabel={STICKERS.hats.peek}
       />
 
       {/* Writing - Folder sticker */}
@@ -268,7 +251,7 @@ export function DesktopStickers({
         zBase={7}
         onClick={handlers.openWheel}
         {...enter('wheel')}
-        peekLabel="find something to learn →"
+        peekLabel={STICKERS.wheel.peek}
       />
 
       {/* The Council */}
@@ -279,7 +262,7 @@ export function DesktopStickers({
         onClick={handlers.openCouncil}
         {...enter('council')}
         title="the council · question everything"
-        peekLabel="the council has opinions →"
+        peekLabel={STICKERS.council.peek}
       />
 
       {/* Easter Egg: Coffee Machine, tucked into the bottom-left corner */}

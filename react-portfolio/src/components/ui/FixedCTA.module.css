@@ -54,11 +54,16 @@
   }
 }
 
-/* Mobile: the hint bar is centered at the very bottom, so lift the pill clear
-   of it and respect the home-indicator safe area. */
+.inFlow {
+  position: static;
+  min-height: 52px;
+  padding: 0 24px;
+  font-size: 15px;
+  animation: none;
+}
+
 @media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
-  .pill {
-    bottom: calc(52px + env(safe-area-inset-bottom));
-    right: max(12px, env(safe-area-inset-right));
+  .floating {
+    display: none;
   }
 }

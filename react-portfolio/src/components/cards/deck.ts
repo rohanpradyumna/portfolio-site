@@ -27,6 +27,12 @@ export interface CardPose {
 
 export const wrap = (n: number, count: number) => ((n % count) + count) % count;
 
+/** How many cards to turn, and which way, to get from one to another. */
+export function shortestStep(from: number, to: number, count: number) {
+  const ahead = wrap(to - from, count);
+  return ahead > count / 2 ? ahead - count : ahead;
+}
+
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (x: number) => {
   const k = clamp01(x);
