@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
+import { SiteMenu } from '@/components/menu';
 import { HomeMark } from '@/components/ui/HomeMark';
 import { WHEEL_CATEGORIES, WHEEL_TOPICS, findTopicById } from '@/data/wheelTopics';
 import { findModeById } from '@/data/rabbitHoleModes';
@@ -66,6 +67,7 @@ export function WheelExperience({ topicId, modeId }: WheelExperienceProps) {
         </MotionConfig>
       </main>
       <HomeMark href="/" pinned />
+      <SiteMenu pinned />
     </>
   );
 }

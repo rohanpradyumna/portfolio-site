@@ -66,6 +66,10 @@
     --accent-blue: #2d6cdf;
     --accent-green: #3a7d44;
     --accent-yellow: #f2c230;
+    --menu-u: 1;
+  }
+  @media (min-width: 600px) and (max-width: 768px) and (min-height: 501px) {
+    :root { --menu-u: 1.4; }
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -149,6 +153,82 @@
     font-size: 12px;
     color: var(--ink-2);
   }
+
+  /* The menu: the same button, sheet and words as every other page (MenuButton and
+     PocketSheets in the app). Phones only. */
+  .menu-button,
+  .menu-sheet button {
+    min-height: 48px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: calc(1rem * var(--menu-u));
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .menu-button {
+    display: none;
+    position: absolute;
+    top: calc(4px + env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 1000;
+  }
+  .menu-sheet {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0 max(24px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+    border: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #fdfbf7;
+    color: #2a251f;
+    animation: lay 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  @keyframes lay {
+    from { opacity: 0; transform: translateY(12px); }
+  }
+  .menu-sheet header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding-top: calc(4px + env(safe-area-inset-top));
+    background: #fdfbf7;
+  }
+  .menu-sheet h2 {
+    font-family: 'Instrument Serif', serif;
+    font-size: calc(1.5rem * var(--menu-u));
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+  .menu-sheet button { margin-right: -12px; }
+  .menu-sheet ul { list-style: none; }
+  .menu-sheet li a {
+    display: block;
+    min-height: calc(48px * var(--menu-u));
+    padding: 6px 0;
+    color: inherit;
+    font-family: 'Instrument Serif', serif;
+    font-size: calc(2.125rem * var(--menu-u));
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    text-decoration: none;
+  }
+  .menu-button:focus-visible,
+  .menu-sheet :focus-visible { outline: 2px solid #c4472a; outline-offset: 2px; }
+  html:has(.menu-sheet[open]) { overflow: hidden; }
 
   /* Main content */
   .content {
@@ -454,6 +534,7 @@
 
     .brand .name {
       font-size: 28px;
+      line-height: 1;
     }
 
     .brand .dot {
@@ -463,6 +544,10 @@
 
     .brand .sub {
       display: none;
+    }
+
+    .menu-button {
+      display: block;
     }
 
     .content {
@@ -520,6 +605,11 @@
     }
   }
 
+  @media (max-height: 500px) and (orientation: landscape) {
+    .menu-sheet ul { columns: 2; }
+    .menu-sheet li { break-inside: avoid; }
+  }
+
   @media (max-width: 599px) {
     .post-grid {
       grid-template-columns: 1fr;
@@ -547,6 +637,10 @@
       transform: rotate(var(--card-rot, 0deg));
     }
 
+    .menu-sheet {
+      animation: none;
+    }
+
     .loading-spinner {
       animation-duration: 3s;
     }
@@ -568,6 +662,30 @@
     </a>
     <span class="sub">writing</span>
   </div>
+
+  <button type="button" class="menu-button" aria-haspopup="dialog">Menu</button>
+  <dialog class="menu-sheet" aria-labelledby="menu-title">
+    <header>
+      <h2 id="menu-title">Menu</h2>
+      <button type="button" autofocus>Close</button>
+    </header>
+    <ul>
+      <!-- menu: written from src/data/menu.ts, see the note there -->
+      <li><a href="/experience">Experience</a></li>
+      <li><a href="/projects">Projects</a></li>
+      <li><a href="/consulting">Consulting</a></li>
+      <li><a href="/#story">My story</a></li>
+      <li><a href="/#hats">Hats</a></li>
+      <li><a href="/#brew">Espresso</a></li>
+      <li><a href="/council">The Council</a></li>
+      <li><a href="/wheel">Rabbit holes</a></li>
+      <li><a href="/blog.html" aria-current="page">Writing</a></li>
+      <li><a href="mailto:pradyumnarohan@gmail.com">Email</a></li>
+      <li><a href="https://www.linkedin.com/in/rohanpradyumna/" target="_blank" rel="noreferrer">LinkedIn</a></li>
+      <li><a href="https://github.com/rohanpradyumna" target="_blank" rel="noreferrer">GitHub</a></li>
+      <!-- /menu -->
+    </ul>
+  </dialog>
 
   <div id="root"></div>
 
@@ -655,6 +773,27 @@ fetch('/posts/index.json')
     console.error('Error loading posts:', err);
     root.replaceChildren(el('div', 'content', message(':(', 'failed to load posts')));
   });
+
+// The menu. Back closes it rather than leaving the page, as it does everywhere
+// else (useOverlayHistory in the app says why each step is here).
+const menu = document.querySelector('.menu-sheet');
+const menuButton = document.querySelector('.menu-button');
+menuButton.addEventListener('click', () => {
+  menu.showModal();
+  history.pushState({ pfOverlay: true }, '');
+});
+menu.querySelector('button').addEventListener('click', () => menu.close());
+menu.querySelector('[aria-current]').addEventListener('click', (e) => {
+  e.preventDefault();
+  menu.close();
+});
+menu.addEventListener('close', () => {
+  // Safari doesn't focus a button when it is tapped, so the dialog can't give it back.
+  menuButton.focus({ preventScroll: true });
+  if (history.state?.pfOverlay) history.back();
+});
+window.addEventListener('popstate', () => menu.close());
+if (history.state?.pfOverlay) history.back();
   </script>
 </body>
 </html>

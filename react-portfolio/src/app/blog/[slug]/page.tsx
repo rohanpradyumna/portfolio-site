@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { marked } from "marked";
+import { SiteMenu } from "@/components/menu";
 import { formatDate, getPost, getPostSlugs } from "@/lib/posts";
 import ReadAloud from "./ReadAloud";
 import "./post.css";
@@ -77,6 +78,7 @@ export default async function BlogPostPage({
         </a>
         <span className="sub">writing</span>
       </div>
+      <SiteMenu pinned />
 
       <div className="postScroll">
       <article className="postContentWrap">

@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { SiteMenu } from '@/components/menu';
 import { HomeMark } from '@/components/ui/HomeMark';
 import styles from './WorkHeader.module.css';
 
@@ -23,6 +24,7 @@ export function WorkHeader({ current }: { current: (typeof PAGES)[number]['id'] 
       <a href="mailto:pradyumnarohan@gmail.com" className={styles.email}>
         Email me
       </a>
+      <SiteMenu className={styles.menu} />
     </header>
   );
 }

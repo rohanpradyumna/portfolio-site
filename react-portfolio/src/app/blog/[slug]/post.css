@@ -201,7 +201,7 @@
      sitting on the words. */
   .postScroll { position: relative; inset: auto; overflow: visible; }
   .postBrand { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); gap: 6px; }
-  .postBrand .name { font-size: 28px; }
+  .postBrand .name { font-size: 28px; line-height: 1; }
   .postBrand .dot { width: 5px; height: 5px; }
   .postBrand .sub { display: none; }
   .postContentWrap { padding: 72px max(20px, env(safe-area-inset-right)) 64px max(20px, env(safe-area-inset-left)); }

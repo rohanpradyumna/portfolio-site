@@ -3,9 +3,11 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'framer-motion';
+import { MenuButton } from '@/components/menu/MenuButton';
+import type { Opens } from '@/data/menu';
 import { Action } from './Action';
 import { STEP_KEY, useStep } from './step';
-import { STEPS, type Opens } from './steps';
+import { STEPS } from './steps';
 import styles from './PocketHome.module.css';
 
 interface PocketHomeProps {
@@ -92,9 +94,7 @@ export function PocketHome({ ready, brewing, covered, onOpen }: PocketHomeProps)
   return (
     <section ref={root} className={styles.home} aria-label="Meet Rohan" suppressHydrationWarning>
       {!ready && <script dangerouslySetInnerHTML={{ __html: HOLD_PAINT }} />}
-      <button type="button" className={styles.menu} data-menu aria-haspopup="dialog" onClick={() => open('menu')}>
-        Menu
-      </button>
+      <MenuButton pinned onClick={() => open('menu')} />
 
       <div className={styles.stage}>
         {/* Keyed so landing on a later step swaps it in, rather than playing the move. */}

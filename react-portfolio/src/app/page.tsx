@@ -4,6 +4,7 @@ import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { MotionConfig } from 'framer-motion';
 import { useResponsive } from '@/hooks/useDimensions';
 import { useLayout } from '@/hooks/useLayout';
+import { useOverlayHistory } from '@/hooks/useOverlayHistory';
 import { useSongAudio } from '@/hooks/useAudio';
 import { CardStack } from '@/components/cards';
 import { Modal, StoicWisdomModal, AIShowcaseModal, UmdRoll } from '@/components/modals';
@@ -14,11 +15,14 @@ import { EqBars } from '@/components/ui/EqBars';
 import { FixedCTA } from '@/components/ui/FixedCTA';
 import { DesktopStickers, Stage } from '@/components/layouts';
 import layoutStyles from '@/components/layouts/Stage.module.css';
-import { PocketHome, PocketMenu, PocketStory, type Opens } from '@/components/pocket';
+import { MenuSheet, focusMenuButton } from '@/components/menu';
+import { PocketHome, PocketStory } from '@/components/pocket';
 import { COFFEE_MACHINE, DOORS, HUB } from '@/components/layouts/board';
 import { STOIC_QUOTES } from '@/data/quotes';
 import { LINKS } from '@/data/links';
+import type { Opens } from '@/data/menu';
 import { StoicQuote } from '@/types';
+import { WIDE_QUERY } from '@/utils/breakpoints';
 import { placeOrbital, resolveCluster, positionsToObject } from '@/utils/layoutEngine';
 
 type ModalType =
@@ -37,13 +41,14 @@ type ModalType =
   | 'espresso'
   | 'stoic'
   // Phones only
-  | 'menu'
   | 'story'
   | null;
 
 export default function Home() {
   // Modal state
   const [modal, setModal] = useState<ModalType>(null);
+  // Phones only, and apart from `modal`: it opens over the film and the hat rack.
+  const [menuOpen, setMenuOpen] = useState(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [stoicQuote, setStoicQuote] = useState<StoicQuote | null>(null);
   const [aiModalOpen, setAiModalOpen] = useState(false);
@@ -114,7 +119,7 @@ export default function Home() {
       // Ignore if in input field
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       // Or while a full-screen takeover would hide it.
-      if (modal !== null) return;
+      if (modal !== null || menuOpen) return;
 
       const newSequence = (keySequence + e.key.toLowerCase()).slice(-2);
       setKeySequence(newSequence);
@@ -127,7 +132,7 @@ export default function Home() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [keySequence, modal]);
+  }, [keySequence, modal, menuOpen]);
 
   // Portrait sizes (~23% larger than the original 170 x 255 base)
   const portraitW = s(210);
@@ -269,6 +274,7 @@ export default function Home() {
       },
       terrapinFact: () => setModal('terrapin'),
       openHats: () => setModal('hats'),
+      openStory: () => setModal('story'),
       openWriting: () => (window.location.href = LINKS.writing),
       openWheel: () => (window.location.href = LINKS.wheel),
       openCouncil: () => (window.location.href = LINKS.council),
@@ -276,8 +282,10 @@ export default function Home() {
       brewCoffee: () => {
         pourQuote();
         // On a slow connection they may have opened something else by now: leave it be.
-        const serve = (what: ModalType) =>
-          setModal((open) => (open && open !== 'menu' ? open : aiOpenRef.current ? null : what));
+        const serve = (what: ModalType) => {
+          setMenuOpen(false);
+          setModal((open) => open ?? (aiOpenRef.current ? null : what));
+        };
         return preloadEspresso().then(
           () => serve('espresso'),
           () => serve('stoic')
@@ -290,20 +298,28 @@ export default function Home() {
   // The phone page's buttons. Coffee takes a moment to load, so its button says so.
   const [brewing, setBrewing] = useState(false);
   const openPocket = (what: Opens | 'menu') => {
-    if (what !== 'espresso') return setModal(what);
+    if (what === 'menu') return setMenuOpen(true);
+    if (what !== 'espresso' || modal === 'espresso') {
+      setMenuOpen(false);
+      return setModal(what);
+    }
     if (brewing) return;
+    setModal(null);
     setBrewing(true);
     void handlers.brewCoffee().finally(() => setBrewing(false));
   };
 
-  // /#brew (from the projects page) goes straight to the film. The hash is spent
-  // on arrival, so closing the film or reloading leaves a plain board.
-  const { brewCoffee } = handlers;
+  // Other pages' menus open these by address: /#brew, /#hats, /#story. The hash is
+  // spent on arrival, so closing what it opened or reloading leaves a plain homepage.
+  const { brewCoffee, openHats, openStory } = handlers;
   useEffect(() => {
-    if (window.location.hash !== '#brew') return;
+    const opens = { '#brew': brewCoffee, '#hats': openHats, '#story': openStory }[window.location.hash];
+    if (!opens) return;
     window.history.replaceState(window.history.state, '', window.location.pathname);
-    void brewCoffee();
-  }, [brewCoffee]);
+    // On the board, the story is the card deck, already out.
+    if (opens === openStory && window.matchMedia(WIDE_QUERY).matches) return;
+    void opens();
+  }, [brewCoffee, openHats, openStory]);
 
   const closeModal = useCallback(() => {
     setModal(null);
@@ -313,42 +329,16 @@ export default function Home() {
     }
   }, [modal, stop]);
 
-  // Back closes whatever is open (a phone's swipe-back is how people dismiss a
-  // sheet) instead of leaving the board. Opening an overlay adds one history
-  // entry; switching between overlays reuses it.
-  const overlayOpen = modal !== null || aiModalOpen;
-  const ownsEntry = useRef(false);
-  const closeAllRef = useRef(() => {});
-  useEffect(() => {
-    closeAllRef.current = () => {
-      closeModal();
-      setAiModalOpen(false);
-    };
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+    focusMenuButton();
+  }, []);
+  const closeAll = useCallback(() => {
+    closeModal();
+    setAiModalOpen(false);
+    setMenuOpen(false);
   }, [closeModal]);
-  useEffect(() => {
-    if (overlayOpen && !ownsEntry.current) {
-      window.history.pushState({ ...window.history.state, pfOverlay: true }, '');
-      ownsEntry.current = true;
-    } else if (!overlayOpen && ownsEntry.current) {
-      // Closed from the UI: drop the entry we added so Back isn't a dead press.
-      ownsEntry.current = false;
-      if (window.history.state?.pfOverlay) window.history.back();
-    }
-  }, [overlayOpen]);
-  // Arriving on an entry an overlay left behind (Back from a page it linked to,
-  // or a reload): nothing is open, so step past it, or Back would seem stuck here.
-  useEffect(() => {
-    if (!ownsEntry.current && window.history.state?.pfOverlay) window.history.back();
-  }, []);
-  useEffect(() => {
-    const onPop = () => {
-      if (!ownsEntry.current) return;
-      ownsEntry.current = false;
-      closeAllRef.current();
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  useOverlayHistory(modal !== null || aiModalOpen || menuOpen, closeAll);
 
   return (
     // reducedMotion="user": the CSS reduced-motion rule can't reach framer's JS
@@ -406,7 +396,7 @@ export default function Home() {
               writingCount={writingCount}
             />
           ) : (
-            <PocketHome ready={layout === 'phone'} brewing={brewing} covered={modal !== null} onOpen={openPocket} />
+            <PocketHome ready={layout === 'phone'} brewing={brewing} covered={modal !== null || menuOpen} onOpen={openPocket} />
           )}
           {layout !== 'phone' && (
             <div className={layoutStyles.board}>
@@ -417,7 +407,7 @@ export default function Home() {
       </main>
 
       {/* Phones: the menu and the story. They stay in the page while shut, so their words and links can be found. */}
-      <PocketMenu open={modal === 'menu'} keepMounted={layout !== 'wide'} brewing={brewing} onClose={closeModal} onOpen={openPocket} />
+      <MenuSheet open={menuOpen} keepMounted={layout !== 'wide'} brewing={brewing} onClose={closeMenu} onOpen={openPocket} />
       <PocketStory open={modal === 'story'} keepMounted={layout === 'phone'} onClose={closeModal} />
 
       {/* Modals */}
@@ -585,11 +575,19 @@ export default function Home() {
       </Modal>
 
       {/* What you get: the hat rack takeover (rendered outside the Stage) */}
-      <HatRack open={modal === 'hats'} onClose={closeModal} />
+      <HatRack open={modal === 'hats'} onClose={closeModal} onMenu={() => setMenuOpen(true)} />
 
       {/* Bean to espresso in 3D (rendered outside the Stage) */}
       {modal === 'espresso' && (
-        <EspressoFilm open onClose={closeModal} quote={stoicQuote} onReplay={pourQuote} onFail={espressoFailed} />
+        <EspressoFilm
+          open
+          onClose={closeModal}
+          onMenu={() => setMenuOpen(true)}
+          covered={menuOpen}
+          quote={stoicQuote}
+          onReplay={pourQuote}
+          onFail={espressoFailed}
+        />
       )}
 
       {/* The quote on its own, when the film can't play */}

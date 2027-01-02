@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { SiteMenu } from '@/components/menu';
 import { HomeMark } from '@/components/ui/HomeMark';
 import { CONSULTING_COPY as copy, PROJECT_EMAIL } from '@/data/consulting';
 import { CopyEmail } from './CopyEmail';
@@ -11,6 +12,7 @@ export function ConsultingPage() {
     <div className={styles.page} data-scroll-page>
       <header className={styles.bar}>
         <HomeMark href="/" />
+        <SiteMenu className={styles.menu} />
       </header>
       <main className={styles.main}>
         <div className={styles.intro}>

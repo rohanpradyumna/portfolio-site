@@ -1,17 +1,18 @@
 import React from 'react';
 import Link from 'next/link';
-import type { Opens, StepAction } from './steps';
+import type { MenuItem, Opens } from '@/data/menu';
 
 interface ActionProps extends React.HTMLAttributes<HTMLElement> {
-  action: StepAction;
-  onOpen: (what: Opens) => void;
+  action: MenuItem;
+  /** Left out away from the homepage, where everything is a link. */
+  onOpen?: (what: Opens) => void;
 }
 
 /** A button for what opens here, a real link for what lives elsewhere. */
 export function Action({ action: { href, opens }, onOpen, children, ...rest }: ActionProps) {
-  if (!href) {
+  if (opens && onOpen) {
     return (
-      <button type="button" {...rest} onClick={() => opens && onOpen(opens)}>
+      <button type="button" {...rest} onClick={() => onOpen(opens)}>
         {children}
       </button>
     );

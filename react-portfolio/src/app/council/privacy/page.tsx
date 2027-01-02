@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { SiteMenu } from '@/components/menu';
 import { COUNCIL_COPY } from '@/data/council/copy';
 import styles from '@/components/council/council.module.css';
 
@@ -23,6 +24,7 @@ export default function CouncilPrivacyPage() {
             <span className={styles.brandName}>rohan</span>
             <span className={styles.brandDot} />
           </Link>
+          <SiteMenu pinned />
 
           <main className={styles.prose}>
             <Link className={styles.backLink} href="/council">

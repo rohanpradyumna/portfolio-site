@@ -2,7 +2,8 @@
 .sheet {
   position: fixed;
   inset: 0;
-  z-index: 2000;
+  /* Over the film and the hat rack, which have the menu too. */
+  z-index: 100001;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 max(24px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));

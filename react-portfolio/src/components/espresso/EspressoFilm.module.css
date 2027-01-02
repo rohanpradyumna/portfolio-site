@@ -118,6 +118,14 @@
   }
 }
 
+/* On the same scrap of paper as the buttons beside it. */
+.corner .menu {
+  min-height: 2.75em;
+  border-radius: 1.375em;
+  background: var(--glass-paper);
+  font-size: inherit;
+}
+
 /* ---- Loading ---- */
 .loading {
   position: absolute;

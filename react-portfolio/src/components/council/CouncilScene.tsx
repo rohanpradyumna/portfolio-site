@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
+import { SiteMenu } from '@/components/menu';
 import { SeatId } from '@/lib/council/contract';
 import { COUNCIL_COPY } from '@/data/council/copy';
 import { SEATS } from '@/data/council/seats';
@@ -380,6 +381,7 @@ export function CouncilScene({
             <span className={styles.brandName}>rohan</span>
             <span className={styles.brandDot} />
           </Link>
+          <SiteMenu pinned />
 
           <header className={styles.hero}>
             <h1 className={styles.title}>{COPY.heading}</h1>

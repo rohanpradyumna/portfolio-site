@@ -48,7 +48,8 @@
   border-bottom-color: var(--mat-line-strong);
 }
 
-.onMat .mark {
+.onMat .mark,
+.onMat .menu {
   color: var(--mat-ink);
 }
 
@@ -90,7 +91,7 @@
 
 @media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
   .bar {
-    gap: 12px;
+    gap: 4px;
     height: 60px;
     padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
   }
@@ -103,8 +104,14 @@
     padding: 0 14px;
   }
 
-  /* The page's footer carries it on phones. */
+  /* The title already says which page this is, and the footer carries the email. */
+  .tab[aria-current],
   .email {
     display: none;
+  }
+
+  /* Its text ends where it does on every other page. */
+  .menu {
+    margin-right: -4px;
   }
 }
