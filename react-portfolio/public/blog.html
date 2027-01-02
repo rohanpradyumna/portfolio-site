@@ -261,6 +261,11 @@
   .menu-sheet :focus-visible { outline: 2px solid #c4472a; outline-offset: 2px; }
   html:has(.menu-sheet[open]) { overflow: hidden; }
 
+  /* Cards swing past the window's edge for a moment as they pop in, which made the
+     page scroll sideways. This is the full width of the window, so it cuts
+     nothing anyone could see. Not `hidden`: that would clip up and down too. */
+  #root { overflow-x: clip; }
+
   /* Main content */
   .content {
     position: relative;
