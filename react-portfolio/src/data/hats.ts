@@ -61,7 +61,7 @@ export const HAT_LIST: Hat[] = [
       'A PM who can sit across from the customer: run the discovery, demo the work, and bring back what they actually need.',
     receipt:
       'Consulted directly with a Fortune 500 telecom client on their voicebots and IVRs, from the first POC to production projects.',
-    proof: { href: '/experience#nsp', label: 'see Voicebots & IVRs' },
+    proof: { href: '/consulting', label: 'see how I can help' },
     skills: [
       'Customer discovery',
       'Demos that land',

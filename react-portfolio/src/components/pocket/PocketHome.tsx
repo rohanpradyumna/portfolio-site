@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'framer-motion';
 import { Action } from './Action';
 import { STEP_KEY, useStep } from './step';
@@ -139,9 +140,9 @@ export function PocketHome({ ready, brewing, covered, onOpen }: PocketHomeProps)
                 ))}
               </div>
               {step.aside && (
-                <a href={step.aside.href} className={styles.aside}>
+                <Link href={step.aside.href} className={styles.aside}>
                   {step.aside.label}
-                </a>
+                </Link>
               )}
             </div>
           </motion.div>
