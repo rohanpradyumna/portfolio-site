@@ -6,3 +6,6 @@ export const LINKS = {
   linkedin: 'https://www.linkedin.com/in/rohanpradyumna/',
   email: 'mailto:pradyumnarohan@gmail.com',
 };
+
+/** The desktop's floating pill, and a quiet line under the phone's last step. */
+export const CONSULTING = { label: 'open to AI consulting', href: LINKS.email };

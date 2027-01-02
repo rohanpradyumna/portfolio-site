@@ -72,7 +72,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: clamp(130px, 35svh, calc(310px * var(--pocket-u)));
+  --room: clamp(130px, 35svh, calc(310px * var(--pocket-u)));
+  height: var(--room);
   cursor: pointer;
   filter: drop-shadow(0 5px 7px rgba(40, 30, 10, 0.2));
   transition: scale 160ms var(--ease-out);
@@ -99,8 +100,13 @@
   height: 56%;
 }
 
+/* Gives up some of its empty space to the extra line below it. */
+.step[data-step='hello'] .art {
+  height: calc(var(--room) - 52px);
+}
+
 .step[data-step='hello'] .art > * {
-  height: 48%;
+  height: calc(var(--room) * 0.48);
 }
 
 .words h2 {
@@ -152,6 +158,19 @@
 
 .open:active {
   scale: 0.97;
+}
+
+.aside {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-size: calc(0.9375rem * var(--pocket-u));
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 
 .pager {
@@ -209,7 +228,7 @@
 
   .art {
     justify-content: flex-end;
-    height: clamp(130px, 52svh, 240px);
+    --room: clamp(130px, 52svh, 240px);
   }
 
   .actions {

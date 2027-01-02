@@ -138,6 +138,11 @@ export function PocketHome({ ready, brewing, covered, onOpen }: PocketHomeProps)
                   </Action>
                 ))}
               </div>
+              {step.aside && (
+                <a href={step.aside.href} className={styles.aside}>
+                  {step.aside.label}
+                </a>
+              )}
             </div>
           </motion.div>
         </AnimatePresence>

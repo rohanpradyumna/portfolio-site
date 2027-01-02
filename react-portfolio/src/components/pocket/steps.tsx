@@ -3,7 +3,7 @@ import { CouncilEntryArt } from '@/components/council/portraits';
 import { EmailArt } from '@/components/stickers/specialized/EmailSticker';
 import { FolderArt } from '@/components/stickers/specialized/FolderSticker';
 import { WheelArt } from '@/components/stickers/specialized/WheelSticker';
-import { LINKS } from '@/data/links';
+import { CONSULTING, LINKS } from '@/data/links';
 import { HatParade } from './HatParade';
 
 export type Opens = 'story' | 'hats' | 'espresso';
@@ -23,6 +23,8 @@ export interface Step {
   line: string;
   art: React.ReactNode;
   actions: StepAction[];
+  /** A quiet link under the buttons. Not in the menu. */
+  aside?: { label: string; href: string };
 }
 
 /* One thing per step. `id` also sizes its art, in PocketHome.module.css. */
@@ -80,5 +82,6 @@ export const STEPS: Step[] = [
       { label: 'Email me', menu: 'Email', href: LINKS.email },
       { label: 'LinkedIn', menu: 'LinkedIn', href: LINKS.linkedin },
     ],
+    aside: CONSULTING,
   },
 ];
