@@ -1,26 +1,16 @@
 import React from 'react';
-import Link from 'next/link';
 import { SiteMenu } from '@/components/menu';
 import { HomeMark } from '@/components/ui/HomeMark';
+import { PLACES } from '@/data/menu';
+import { WorkLinks } from './WorkLinks';
 import styles from './WorkHeader.module.css';
 
-const PAGES = [
-  { id: 'experience', label: 'Experience', href: '/experience' },
-  { id: 'projects', label: 'Projects', href: '/projects' },
-] as const;
-
 /** The bar both work pages share: home, the other page, and how to reach Rohan. */
-export function WorkHeader({ current }: { current: (typeof PAGES)[number]['id'] }) {
+export function WorkHeader({ current }: { current: 'experience' | 'projects' }) {
   return (
     <header className={`${styles.bar} ${current === 'projects' ? styles.onMat : ''}`}>
       <HomeMark href="/" className={styles.mark} />
-      <nav aria-label="Work" className={styles.tabs}>
-        {PAGES.map((p) => (
-          <Link key={p.id} href={p.href} className={styles.tab} aria-current={p.id === current ? 'page' : undefined}>
-            {p.label}
-          </Link>
-        ))}
-      </nav>
+      <WorkLinks current={PLACES[current].href} className={styles.tabs} />
       <a href="mailto:pradyumnarohan@gmail.com" className={styles.email}>
         Email me
       </a>

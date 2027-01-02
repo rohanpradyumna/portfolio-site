@@ -1,0 +1,48 @@
+/* public/blog.html has its own copy of this look (.work-links). Change both. */
+.links {
+  display: flex;
+  gap: 4px;
+  /* On the nav, so pages can place it in em and it keeps clear of the mark when text is enlarged. */
+  font-size: 15px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--link-ink, var(--ink-secondary));
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.link[aria-current] {
+  background: var(--link-current, var(--ink));
+  color: var(--link-on-current, var(--paper));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link:not([aria-current]):hover {
+    background: var(--link-hover, var(--paper-depth));
+    color: var(--link-ink-hover, var(--ink));
+  }
+}
+
+@media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
+  .desktopOnly {
+    display: none;
+  }
+
+  .link {
+    padding: 0 14px;
+  }
+
+  /* The title already says which page this is. */
+  .link[aria-current] {
+    display: none;
+  }
+}

@@ -8,6 +8,7 @@ import { CONSULTING_COPY, PROJECT_EMAIL } from '@/data/consulting';
 import { ROLES } from '@/data/experience';
 import { HAT_LIST } from '@/data/hats';
 import { CONSULTING, EMAIL } from '@/data/links';
+import { WORK_PLACES } from '@/data/menu';
 import { SITE_URL } from '@/data/site';
 import { ConsultingPage } from './ConsultingPage';
 
@@ -15,10 +16,10 @@ const html = renderToStaticMarkup(createElement(ConsultingPage));
 const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replaceAll('&amp;', '&'));
 
 describe('the page', () => {
-  it('has three things, one example, one email button and a way home', () => {
+  it('has three things, one example, one email button and the ways out', () => {
     expect(html.match(/<li/g)).toHaveLength(3);
     for (const help of CONSULTING_COPY.helps) expect(html).toContain(help);
-    expect(hrefs).toEqual(['/', CONSULTING_COPY.example.link.href, PROJECT_EMAIL]);
+    expect(hrefs).toEqual(['/', ...WORK_PLACES.map((p) => p.href), CONSULTING_COPY.example.link.href, PROJECT_EMAIL]);
   });
 
   it('shows the address, and takes nothing from the visitor', () => {

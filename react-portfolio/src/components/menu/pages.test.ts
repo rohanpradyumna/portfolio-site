@@ -7,6 +7,7 @@ import { WheelExperience } from '@/components/wheel/WheelExperience';
 import { ExperiencePage } from '@/components/work/ExperiencePage';
 import { ProjectsPage } from '@/components/work/ProjectsPage';
 import CouncilPrivacyPage from '@/app/council/privacy/page';
+import { WORK_PLACES } from '@/data/menu';
 import Home from '@/app/page';
 import BlogPostPage from '@/app/blog/[slug]/page';
 
@@ -25,4 +26,12 @@ const pages: Record<string, () => ReactElement | Promise<ReactElement>> = {
 it.each(Object.keys(pages))('%s has the menu, once', async (path) => {
   const html = renderToStaticMarkup(await pages[path]());
   expect(html.match(/data-menu/g)).toHaveLength(1);
+});
+
+// The homepage has its own doors to the two.
+it.each(Object.keys(pages).filter((path) => path !== '/'))('%s links straight to Experience and Projects', async (path) => {
+  const html = renderToStaticMarkup(await pages[path]());
+  const nav = html.match(/<nav aria-label="Work".*?<\/nav>/g);
+  expect(nav).toHaveLength(1);
+  expect([...nav![0].matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual(WORK_PLACES.map((p) => p.href));
 });

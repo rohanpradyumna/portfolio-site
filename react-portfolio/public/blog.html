@@ -157,6 +157,34 @@
     color: var(--ink-2);
   }
 
+  /* The same two links as every other desktop page (WorkLinks.module.css). They
+     scroll away with the page, so they never sit on a card. */
+  .work-links {
+    position: absolute;
+    top: 25px;
+    left: calc(28px + 11.8em);
+    z-index: 1;
+    display: flex;
+    gap: 4px;
+    font-size: 15px;
+  }
+  .work-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-family: 'Geist', sans-serif;
+    font-weight: 500;
+    color: #6b5d52;
+    text-decoration: none;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .work-links a:focus-visible { outline: 2px solid #c4472a; outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    .work-links a:hover { background: #ebe3d5; color: #2a251f; }
+  }
+
   /* The menu: the same button, sheet and words as every other page (MenuButton and
      PocketSheets in the app). Phones only. */
   .menu-button,
@@ -232,6 +260,11 @@
   .menu-button:focus-visible,
   .menu-sheet :focus-visible { outline: 2px solid #c4472a; outline-offset: 2px; }
   html:has(.menu-sheet[open]) { overflow: hidden; }
+
+  /* Cards swing past the window's edge for a moment as they pop in, which made the
+     page scroll sideways. This is the full width of the window, so it cuts
+     nothing anyone could see. Not `hidden`: that would clip up and down too. */
+  #root { overflow-x: clip; }
 
   /* Main content */
   .content {
@@ -549,6 +582,10 @@
       display: none;
     }
 
+    .work-links {
+      display: none;
+    }
+
     .menu-button {
       display: block;
     }
@@ -665,6 +702,13 @@
     </a>
     <span class="sub">writing</span>
   </div>
+
+  <nav class="work-links" aria-label="Work">
+    <!-- work links: written from src/data/menu.ts, see the note there -->
+    <a href="/experience">Experience</a>
+    <a href="/projects">Projects</a>
+    <!-- /work links -->
+  </nav>
 
   <button type="button" class="menu-button" aria-haspopup="dialog">Menu</button>
   <dialog class="menu-sheet" aria-labelledby="menu-title">
