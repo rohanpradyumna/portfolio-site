@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { SiteMenu } from '@/components/menu';
 import { HomeMark } from '@/components/ui/HomeMark';
+import { WorkLinks } from '@/components/work/WorkLinks';
 import { WHEEL_CATEGORIES, WHEEL_TOPICS, findTopicById } from '@/data/wheelTopics';
 import { findModeById } from '@/data/rabbitHoleModes';
 import { WIDE_QUERY } from '@/utils/breakpoints';
@@ -54,7 +55,10 @@ export function WheelExperience({ topicId, modeId }: WheelExperienceProps) {
   return (
     <>
       <div className={styles.board} />
+      <HomeMark href="/" pinned />
+      <SiteMenu pinned />
       <main className={styles.scroll}>
+        <WorkLinks className={styles.workLinks} />
         {/* CSS zoom scales the lever's drag too; dividing the pointer by k keeps the knob under the finger. */}
         <MotionConfig transformPagePoint={(p) => ({ x: p.x / k, y: p.y / k })}>
           <div className={styles.wrap} style={{ '--k': k } as React.CSSProperties}>
@@ -66,8 +70,6 @@ export function WheelExperience({ topicId, modeId }: WheelExperienceProps) {
           </div>
         </MotionConfig>
       </main>
-      <HomeMark href="/" pinned />
-      <SiteMenu pinned />
     </>
   );
 }

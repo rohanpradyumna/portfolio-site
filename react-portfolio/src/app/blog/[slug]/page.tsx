@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { marked } from "marked";
 import { SiteMenu } from "@/components/menu";
+import { WorkLinks } from "@/components/work/WorkLinks";
 import { LINKS } from "@/data/links";
 import { formatDate, getPost, getPostList, getPostSlugs, nextPost } from "@/lib/posts";
 import ReadAloud from "./ReadAloud";
@@ -84,6 +85,7 @@ export default async function BlogPostPage({
       <SiteMenu pinned />
 
       <div className="postScroll">
+      <WorkLinks className="postWorkLinks" />
       <article className="postContentWrap">
         <a href="/blog.html" className="backLink">
           all posts

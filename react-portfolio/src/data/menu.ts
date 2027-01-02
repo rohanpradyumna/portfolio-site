@@ -33,3 +33,6 @@ export const PLACES = {
 } satisfies Record<string, MenuItem>;
 
 export const MENU: MenuItem[] = Object.values(PLACES);
+
+/** The two every desktop page links to directly (WorkLinks, and the same pair in blog.html). */
+export const WORK_PLACES: MenuItem[] = [PLACES.experience, PLACES.projects];

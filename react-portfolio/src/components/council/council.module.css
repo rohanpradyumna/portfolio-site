@@ -107,6 +107,40 @@
   background: var(--accent-orange);
 }
 
+/* After the mark, and smaller than elsewhere: the seats are the point here. */
+.page .workLinks {
+  position: absolute;
+  top: calc(44 * var(--u) - 22px);
+  left: calc(28 * var(--u) + 7.67em);
+  z-index: 40;
+  font-size: max(calc(15 * var(--u)), 13px);
+}
+
+.workLinks a {
+  padding: 0 calc(12 * var(--u));
+}
+
+/* The title, and later the bench, sit in the middle of that row. Where they
+   leave too little beside them, the links go under the mark. */
+@media (max-width: 1239px), (max-width: 1511px) and (max-aspect-ratio: 3/2) {
+  .page .besideSeats {
+    flex-direction: column;
+    gap: 0;
+    top: calc(24 * var(--u) + 2.93em);
+    left: calc(16 * var(--u));
+  }
+
+  .besideSeats a {
+    min-height: 2.15em;
+  }
+}
+
+@media (pointer: coarse) {
+  .besideSeats a {
+    min-height: 44px;
+  }
+}
+
 .hero {
   padding-top: calc(56 * var(--u));
   text-align: center;
@@ -513,6 +547,14 @@
   font-family: var(--font-mono);
   font-size: max(calc(12.5 * var(--u)), 11px);
   color: var(--ink-secondary);
+}
+
+/* Tall tablets: on one line the bench is wide enough to reach the mark and the links under it. */
+@media (min-width: 769px) and (max-width: 1100px) and (max-aspect-ratio: 11/10) {
+  .benchStatus {
+    flex-basis: 100%;
+    justify-content: center;
+  }
 }
 
 .statusText[data-busy] {
