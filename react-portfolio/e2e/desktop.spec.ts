@@ -170,7 +170,13 @@ test.describe('the links to the work', () => {
         await page.goto(path);
         await expect(page.getByRole('heading', { name: heading, exact: true }).first()).toBeVisible();
         await expect(workLinks(page)).toHaveText(['Experience', 'Projects']);
-        await workLinks(page).filter({ hasText: name }).click();
+        const link = workLinks(page).filter({ hasText: name });
+        if (path === `/${name.toLowerCase()}`) {
+          await expect(link).toHaveAttribute('aria-current', 'page');
+          continue;
+        }
+        await link.click();
+        await expect(page).toHaveURL(new RegExp(`/${name.toLowerCase()}$`));
         await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
       }
     });

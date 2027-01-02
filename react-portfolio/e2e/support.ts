@@ -49,6 +49,9 @@ interface CouncilMock {
   asked: { action: string; question: string; seatIds?: string[]; text?: string }[];
 }
 
+/** What Google Fonts sent this worker, so each file is only fetched once. */
+const fonts = new Map<string, { contentType: string; body: Buffer }>();
+
 interface Fixtures {
   /** WebKit has no mute switch, and these tests would play to whoever is at the desk. */
   hush: void;
@@ -134,6 +137,19 @@ export const test = base.extend<Fixtures>({
       await context.route(/\/_vercel\/|\/insights\//, (route) =>
         route.fulfill({ contentType: 'text/javascript', body: '' })
       );
+      // Writing is blank until Google Fonts answers, so a slow answer there would fail tests about
+      // something else. They get the real fonts when it is quick, and fallback fonts when it isn't.
+      await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, async (route) => {
+        const url = route.request().url();
+        if (!fonts.has(url)) {
+          const got = await route.fetch({ timeout: 5_000 }).catch(() => null);
+          if (got?.ok()) fonts.set(url, { contentType: got.headers()['content-type'], body: await got.body() });
+        }
+        const headers = { 'access-control-allow-origin': '*' };
+        const font = fonts.get(url);
+        // The page may have gone by the time the font arrives.
+        await route.fulfill(font ? { ...font, headers } : { contentType: 'text/css', body: '', headers }).catch(() => {});
+      });
       context.on('weberror', (e) => problems.push(`uncaught: ${e.error().message}`));
       context.on('console', (m) => {
         // The response below names the address that failed; this line doesn't.
