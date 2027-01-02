@@ -15,6 +15,8 @@ export type Post = {
   body: string;
 };
 
+export type PostLink = Pick<PostMeta, "slug" | "title" | "date">;
+
 const POSTS_DIR = join(process.cwd(), "public", "posts");
 
 // Mirror of the lightweight frontmatter parser used by the vanilla post.html,
@@ -47,9 +49,19 @@ function parseFrontmatter(raw: string): { meta: Record<string, string | string[]
 }
 
 export async function getPostSlugs(): Promise<string[]> {
-  const raw = await readFile(join(POSTS_DIR, "index.json"), "utf8");
-  const list = JSON.parse(raw) as { slug: string }[];
-  return list.map((p) => p.slug);
+  return (await getPostList()).map((p) => p.slug);
+}
+
+/** The list the Writing page reads. */
+export async function getPostList(): Promise<PostLink[]> {
+  return JSON.parse(await readFile(join(POSTS_DIR, "index.json"), "utf8"));
+}
+
+/** The one written just before this one. After the oldest, round to the newest. */
+export function nextPost(posts: PostLink[], slug: string): PostLink | null {
+  const newestFirst = [...posts].sort((a, b) => b.date.localeCompare(a.date));
+  const next = newestFirst[(newestFirst.findIndex((p) => p.slug === slug) + 1) % newestFirst.length];
+  return next && next.slug !== slug ? next : null;
 }
 
 export async function getPost(slug: string): Promise<Post | null> {

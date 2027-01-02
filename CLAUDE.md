@@ -122,6 +122,8 @@ Posts are plain Markdown in `react-portfolio/public/posts/<slug>.md` with a YAML
 
 `/blog/:slug` is a **native Next.js route** at `src/app/blog/[slug]/page.tsx` — it parses the markdown with marked.js, generates per-post share cards via the colocated `opengraph-image.tsx`, and renders with the styles in `post.css`. The blog listing at `/blog.html` is still a static file in `public/`, in plain JavaScript with no libraries: keep it that way, phones feel it. The WRITING folder sticker's count badge is driven by a fetch of `index.json` in `page.tsx`, so the badge updates automatically when `index.json` grows.
 
+Every post ends with the next one (`nextPost` in `lib/posts.ts`: by date, and round to the newest after the oldest) and "Email me", so there is nothing to link by hand.
+
 The blog post page wraps its article in a `.postScroll` div (`position: fixed; inset: 0; overflow-y: auto`; plain page scroll on phones) so it scrolls independently of `globals.css`'s `overflow: hidden` on the body (which the sticker board needs).
 
 ## Design system

@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { marked } from "marked";
 import { SiteMenu } from "@/components/menu";
-import { formatDate, getPost, getPostSlugs } from "@/lib/posts";
+import { LINKS } from "@/data/links";
+import { formatDate, getPost, getPostList, getPostSlugs, nextPost } from "@/lib/posts";
 import ReadAloud from "./ReadAloud";
 import "./post.css";
 
@@ -58,6 +60,7 @@ export default async function BlogPostPage({
   const post = await getPost(slug);
   if (!post) notFound();
 
+  const next = nextPost(await getPostList(), slug);
   const html = await marked.parse(post.body, { gfm: true, breaks: true });
   const words = post.body
     .replace(/```[\s\S]*?```/g, " ")
@@ -108,6 +111,20 @@ export default async function BlogPostPage({
           className="postBody"
           dangerouslySetInnerHTML={{ __html: html }}
         />
+
+        <footer className="postEnd">
+          {next && (
+            <Link href={`/blog/${next.slug}`} className="postNext">
+              <span className="postNextLine">Next post</span>
+              <span className="postNextTitle">
+                {next.title} <span aria-hidden="true">→</span>
+              </span>
+            </Link>
+          )}
+          <a href={LINKS.email} className="postEmail">
+            Email me
+          </a>
+        </footer>
       </article>
       </div>
     </>
