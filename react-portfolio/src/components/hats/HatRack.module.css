@@ -606,8 +606,14 @@
 
 /* ---- Phone ---- */
 @media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
+  /* The page starts below the pinned mark, so nothing ever scrolls under it. */
+  .panel {
+    top: calc(58px + env(safe-area-inset-top));
+  }
+
   .inner {
-    padding-top: 72px;
+    padding-top: 6px;
+    padding-bottom: calc(32px + env(safe-area-inset-bottom));
   }
 
   .stage {
@@ -621,15 +627,23 @@
   }
 
   .portrait {
-    padding-top: 32px;
+    padding-top: 24px;
   }
 
   .portraitSvg {
-    max-width: 180px;
+    max-width: 156px;
   }
 
   .figure {
-    max-width: 180px;
+    max-width: 156px;
+  }
+
+  .sub {
+    margin-top: 8px;
+  }
+
+  .rack {
+    margin-bottom: 16px;
   }
 
   .bubble {
@@ -677,11 +691,76 @@
   }
 
   .emptyCard {
+    padding: 12px 0;
     font-size: 20px;
+  }
+
+  .ctaPrimary,
+  .ctaSecondary {
+    min-height: 46px;
+    font-size: 14px;
+  }
+
+  .proof {
+    display: inline-block;
+    padding: 12px 0;
+    margin: -12px 0;
+    font-size: 14px;
   }
 
   .cardTitle {
     font-size: 32px;
+  }
+}
+
+/* A phone on its side: Rohan stays on the left while the rack and the card take the right. */
+@media (max-height: 500px) and (max-width: 1024px) and (orientation: landscape) {
+  .panel {
+    top: 0;
+  }
+
+  .inner {
+    max-width: 860px;
+    padding: 14px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left));
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    min-height: 40px;
+    margin: 0 0 10px;
+    /* Beside the pinned mark. */
+    padding-left: 116px;
+  }
+
+  .title {
+    flex: none;
+    font-size: 32px;
+  }
+
+  .sub {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .stage {
+    grid-template-columns: 210px minmax(0, 1fr);
+    grid-template-areas:
+      'portrait side'
+      'foot foot';
+    column-gap: 28px;
+  }
+
+  .portrait {
+    position: sticky;
+    top: 56px;
+  }
+
+  .portraitSvg,
+  .figure {
+    max-width: 176px;
   }
 }
 

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { PORTRAIT_ASPECT } from './constants';
-import { TAG_BLOCK, computeLayout, sceneSeatSize } from './layout';
-import { viewScale } from '../scale';
+import { TAG_BLOCK, computeLayout, introScale, sceneSeatSize } from './layout';
 
 const VIEWPORTS = [
   { name: 'small phone', w: 320, h: 568 },
   { name: 'phone', w: 390, h: 844, safeTop: 47, safeBottom: 34 },
   { name: 'short phone', w: 375, h: 667 },
+  { name: 'phone on its side', w: 667, h: 375 },
+  { name: 'larger phone on its side', w: 844, h: 390 },
   { name: 'tablet', w: 768, h: 1024 },
   { name: 'laptop', w: 1440, h: 900 },
   { name: 'short laptop', w: 1280, h: 620 },
@@ -101,7 +102,7 @@ describe.each(VIEWPORTS)('computeLayout on a $name', (viewport) => {
   it('keeps the bottom band clear for the scroll cue', () => {
     const floor = viewport.h - (viewport.safeBottom ?? 0) - layout.cueBand;
     // The cue is drawn in design pixels, so the band is measured in them too.
-    expect(layout.cueBand).toBeGreaterThanOrEqual((48 + 18) * viewScale(viewport.w, viewport.h));
+    expect(layout.cueBand).toBeGreaterThanOrEqual((48 + 18) * introScale(viewport.w, viewport.h));
     expect(layout.stage.cy + (layout.stage.width * PORTRAIT_ASPECT) / 2).toBeLessThanOrEqual(floor);
     expect(layout.card.top).toBeLessThan(floor);
   });
@@ -112,6 +113,7 @@ describe('computeLayout arrangement', () => {
     expect(computeLayout({ w: 390, h: 844 }).wide).toBe(false);
     expect(computeLayout({ w: 768, h: 1024 }).wide).toBe(false);
     expect(computeLayout({ w: 1440, h: 900 }).wide).toBe(true);
+    expect(computeLayout({ w: 667, h: 375 }).wide).toBe(true);
     expect(computeLayout({ w: 390, h: 844 }).bubble.tail).toBe('up');
     expect(computeLayout({ w: 1440, h: 900 }).bubble.tail).toBe('left');
   });

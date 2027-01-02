@@ -448,18 +448,35 @@
     padding: 0 20px;
   }
 
-  .linkButton {
+  .linkButton,
+  .ctaPrimary,
+  .ctaSecondary {
     min-height: 44px;
+  }
+
+  .promptSummary {
+    padding: 12px 0;
+    margin: -12px 0;
+  }
+}
+
+@media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
+  /* The page itself scrolls, so the browser's bars tuck away and the mark goes
+     up with it instead of sitting on the machine. */
+  .scroll {
+    position: relative;
+    inset: auto;
+    overflow: visible;
   }
 }
 
 @media (max-width: 768px) {
   .wrap {
-    padding: 88px 16px 64px;
+    padding: 76px 16px 56px;
   }
 
   .head {
-    margin-bottom: 32px;
+    margin-bottom: 28px;
   }
 
   .machine {
@@ -514,7 +531,7 @@
   }
 
   .tray {
-    scroll-margin-top: 72px;
+    scroll-margin-top: 20px;
   }
 
   .ticket {
@@ -603,6 +620,16 @@
   .actions .ctaPrimary,
   .actions .ctaSecondary {
     flex: 0 1 auto;
+  }
+}
+
+@media (max-height: 500px) and (max-width: 740px) and (orientation: landscape) {
+  .reels {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.5fr) minmax(0, 1.15fr);
+  }
+
+  .hold {
+    padding: 0 12px;
   }
 }
 

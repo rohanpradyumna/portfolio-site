@@ -18,10 +18,11 @@ npm run dev      # next dev (Turbopack) — http://localhost:3000
 npm run build    # next build
 npm run start    # serve production build
 npm run lint     # eslint (flat config: core-web-vitals + typescript)
-npx tsc --noEmit # typecheck (no test suite exists)
+npx tsc --noEmit # typecheck
+npm test         # vitest: pure logic only (council, phone steps)
 ```
 
-There are **no automated tests**. Verification is done visually (often via the Playwright MCP browser tools) and with `tsc --noEmit`.
+The unit tests cover pure logic; nothing renders. Verify anything visual in a browser (often via the Playwright MCP tools), alongside `tsc --noEmit`.
 
 Deploy is manual, run from the **repo root** (not `react-portfolio/`): `vercel --prod --yes`. The linked Vercel project's Root Directory setting is `react-portfolio`, so invoking the CLI from inside that folder doubles the path and fails ("...react-portfolio/react-portfolio does not exist"). The `.vercel` project link lives at the repo root for this reason. Do this only when explicitly asked.
 
@@ -48,8 +49,9 @@ framer-motion does **NOT** auto-compensate for a plain-CSS-transformed ancestor.
 
 `src/app/page.tsx` (`Home`) is the single orchestrator. It owns all modal state, computes orbital positions, and decides mobile vs desktop:
 
-- **Desktop:** `<Stage bbox={bbox}>` wraps `<WorkDoors/>` + `<DesktopStickers/>` + `<CardStack/>`. Both are scaled.
-- **Mobile** (`useResponsive().isMobile`: width 768 or less, or a phone on its side): `<WorkDoors/>` + `<CardStack/>` + `<MobileDragCanvas/>` (no Stage).
+- **Desktop:** `<Stage>` holds `<WorkDoors/>`, `<DesktopStickers/>` and `<CardStack/>`, all scaled together.
+- **Phones** (`PHONE_QUERY`): `<PocketHome/>`, then the same `<WorkDoors/>` as two plain words at the foot of the page. `Stage.module.css` drops the transform and the children flow.
+- `useLayout()` says which to render. The server sends both the phone homepage and the card deck, and CSS hides the wrong one, so the first paint is already right and search engines get all the text. Don't size anything shared from `isMobile` in JS, or that flash comes back.
 - **Modals are siblings of `<main>`, OUTSIDE the Stage** — so they render at true viewport scale and are unaffected by the board transform.
 
 ### Orbital layout + collision resolution
@@ -59,6 +61,17 @@ framer-motion does **NOT** auto-compensate for a plain-CSS-transformed ancestor.
 - `resolveCluster(items, obstacles, {pad})` — the active overlap resolver. Minimal-translation push-apart with **immovable obstacles** (the center card with the work doors under it, and the bottom-left coffee machine) and a weak spring back toward each sticker's orbital home, preserving the hand-placed feel. (`resolveOverlaps`/`resolveOverlapsSimple` are older, unused variants.)
 
 In `page.tsx`, the `{ positions, bbox }` `useMemo` is the layout brain: it places the `raw` orbital array, applies a gentle radial `PULL` factor to tighten the cluster, resolves collisions against the hub (card deck + work doors) and coffee-machine obstacles, both defined in `src/components/layouts/board.ts`, and derives the symmetric `bbox` the Stage consumes.
+
+### The phone homepage
+
+`src/components/pocket/`: one thing at a time on empty paper. Each step is one object, its name, one line and one button. An earlier version put the whole board on a phone and was rejected as crowded, so before adding anything, take something away.
+
+- **Steps** are in `steps.tsx` (`STEPS`), and the menu is built from the same list. Art is shared with the desktop stickers (`EmailArt`, `FolderArt`, `WheelArt`).
+- **Two actions, kept apart:** the solid button (or tapping the object) opens what is shown; `back / next` in the row below, a swipe or the arrow keys change step.
+- **Place** (`step.ts`) lives in `sessionStorage`, never in the history: coming back from a page lands on the step you left, and one Back leaves the site. `HOLD_PAINT` in `PocketHome.tsx` keeps step 1 from flashing first.
+- **My story** is the card deck's copy (`data/cards.ts`) as one page. It and the menu use `Takeover` with `keepMounted`, so their text and links are in the page while closed.
+- Type is in rem times `--pocket-u` (`globals.css`), which grows it on tablets. If large text doesn't fit, the page scrolls.
+- Links to other places are in `data/links.ts`, shared with the desktop board.
 
 ### Stickers
 
@@ -94,9 +107,9 @@ The coffee machine sticker opens `src/components/espresso/EspressoFilm.tsx`, a 1
 
 Posts are plain Markdown in `react-portfolio/public/posts/<slug>.md` with a YAML-ish frontmatter block (`title`, `slug`, `date`, `tags`, `excerpt`, `published`). To publish a new post: (1) add the `<slug>.md` file, and (2) add a matching entry to `public/posts/index.json` (the list `blog.html` reads).
 
-`/blog/:slug` is a **native Next.js route** at `src/app/blog/[slug]/page.tsx` — it parses the markdown with marked.js, generates per-post share cards via the colocated `opengraph-image.tsx`, and renders with the styles in `post.css`. The blog listing at `/blog.html` is still a static file in `public/`. The WRITING folder sticker's count badge is driven by a fetch of `index.json` in `page.tsx`, so the badge updates automatically when `index.json` grows.
+`/blog/:slug` is a **native Next.js route** at `src/app/blog/[slug]/page.tsx` — it parses the markdown with marked.js, generates per-post share cards via the colocated `opengraph-image.tsx`, and renders with the styles in `post.css`. The blog listing at `/blog.html` is still a static file in `public/`, in plain JavaScript with no libraries: keep it that way, phones feel it. The WRITING folder sticker's count badge is driven by a fetch of `index.json` in `page.tsx`, so the badge updates automatically when `index.json` grows.
 
-The blog post page wraps its article in a `.postScroll` div (`position: fixed; inset: 0; overflow-y: auto`) so it scrolls independently of `globals.css`'s `overflow: hidden` on the body (which the sticker board needs).
+The blog post page wraps its article in a `.postScroll` div (`position: fixed; inset: 0; overflow-y: auto`; plain page scroll on phones) so it scrolls independently of `globals.css`'s `overflow: hidden` on the body (which the sticker board needs).
 
 ## Design system
 

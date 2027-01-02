@@ -5,7 +5,6 @@ import { Card } from '@/types';
 
 interface CardBodyProps {
   card: Card;
-  isMobile: boolean;
 }
 
 const titleStyle = {
@@ -36,39 +35,22 @@ const ctaBtn = {
   letterSpacing: '0.02em',
 };
 
-export function CardBody({ card, isMobile }: CardBodyProps) {
-  const mTitleStyle = {
-    ...titleStyle,
-    fontSize: isMobile ? 24 : 30,
-  };
-  const mFootStyle = {
-    ...footStyle,
-    fontSize: 12,
-    marginTop: isMobile ? 10 : 14,
-  };
-  const mCtaBtn = {
-    ...ctaBtn,
-    padding: isMobile ? '12px 18px' : '8px 14px',
-    fontSize: isMobile ? 13 : 12,
-    minWidth: isMobile ? 44 : 'auto',
-    minHeight: isMobile ? 44 : 'auto',
-  };
-
+export function CardBody({ card }: CardBodyProps) {
   if (card.kind === 'intro') {
     return (
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         <div
           style={{
             fontFamily: 'var(--font-mono)',
-            fontSize: isMobile ? 16 : 19,
+            fontSize: 19,
             lineHeight: 1.5,
             fontWeight: 500,
-            textWrap: 'pretty' as 'pretty',
+            textWrap: 'pretty' as const,
           }}
         >
           {card.body}
         </div>
-        <div style={mFootStyle}>{card.foot}</div>
+        <div style={footStyle}>{card.foot}</div>
       </div>
     );
   }
@@ -79,16 +61,16 @@ export function CardBody({ card, isMobile }: CardBodyProps) {
         <div
           style={{
             fontFamily: 'var(--font-serif)',
-            fontSize: isMobile ? 22 : 28,
+            fontSize: 28,
             lineHeight: 1.25,
             fontStyle: 'italic',
             color: '#f5f2e8',
-            textWrap: 'balance' as 'balance',
+            textWrap: 'balance' as const,
           }}
         >
           {card.body}
         </div>
-        <div style={mFootStyle}>{card.foot}</div>
+        <div style={footStyle}>{card.foot}</div>
       </div>
     );
   }
@@ -96,21 +78,21 @@ export function CardBody({ card, isMobile }: CardBodyProps) {
   if (card.kind === 'cta') {
     return (
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-        <div style={mTitleStyle}>{card.title}</div>
+        <div style={titleStyle}>{card.title}</div>
         <div
           style={{
             fontFamily: 'var(--font-mono)',
-            fontSize: isMobile ? 12 : 14,
+            fontSize: 14,
             lineHeight: 1.55,
             color: 'rgba(245,242,232,0.85)',
-            marginTop: isMobile ? 8 : 10,
-            textWrap: 'pretty' as 'pretty',
+            marginTop: 10,
+            textWrap: 'pretty' as const,
           }}
         >
           {card.body}
         </div>
-        <div style={{ marginTop: isMobile ? 16 : 14 }}>
-          <a href="mailto:pradyumnarohan@gmail.com" style={mCtaBtn}>
+        <div style={{ marginTop: 14 }}>
+          <a href="mailto:pradyumnarohan@gmail.com" style={ctaBtn}>
             {card.foot} →
           </a>
         </div>
@@ -121,23 +103,23 @@ export function CardBody({ card, isMobile }: CardBodyProps) {
   // bullets
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-      <div style={mTitleStyle}>{card.title}</div>
-      <ul style={{ listStyle: 'none', padding: 0, margin: isMobile ? '8px 0 0' : '10px 0 0' }}>
+      <div style={titleStyle}>{card.title}</div>
+      <ul style={{ listStyle: 'none', padding: 0, margin: '10px 0 0' }}>
         {card.items.map((t, i) => (
           <li
             key={i}
             style={{
               fontFamily: 'var(--font-mono)',
-              fontSize: isMobile ? 12 : 13.5,
+              fontSize: 13.5,
               lineHeight: 1.55,
               color: 'rgba(245,242,232,0.92)',
-              padding: isMobile ? '4px 0' : '5px 0',
+              padding: '5px 0',
               display: 'flex',
-              gap: isMobile ? 8 : 10,
+              gap: 10,
             }}
           >
             <span style={{ color: 'var(--accent-orange)', flexShrink: 0 }}>▸</span>
-            <span style={{ textWrap: 'pretty' as 'pretty' }}>{t}</span>
+            <span style={{ textWrap: 'pretty' as const }}>{t}</span>
           </li>
         ))}
       </ul>
