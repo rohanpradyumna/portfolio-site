@@ -142,8 +142,12 @@ export const test = base.extend<Fixtures>({
       await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, async (route) => {
         const url = route.request().url();
         if (!fonts.has(url)) {
-          const got = await route.fetch({ timeout: 5_000 }).catch(() => null);
-          if (got?.ok()) fonts.set(url, { contentType: got.headers()['content-type'], body: await got.body() });
+          try {
+            const got = await route.fetch({ timeout: 5_000 });
+            if (got.ok()) fonts.set(url, { contentType: got.headers()['content-type'], body: await got.body() });
+          } catch {
+            // Too slow, or the test ended while it was on its way.
+          }
         }
         const headers = { 'access-control-allow-origin': '*' };
         const font = fonts.get(url);

@@ -229,7 +229,9 @@ test.describe('the first visit', () => {
       await expect(dialog).toHaveAttribute('data-step', String(step));
       const cue = dialog.getByRole('button', { name: /or press to continue/ });
       const label = await cue.innerText();
-      await cue.tap();
+      // tap() scrolls a button into view first, and here scrolling is what turns the pages.
+      const box = (await cue.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
       if (step < 7) await expect(cue).not.toHaveText(label, { useInnerText: true });
     }
     await expect(begin).toBeVisible();
