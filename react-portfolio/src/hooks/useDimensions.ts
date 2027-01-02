@@ -103,24 +103,3 @@ export function useResponsive() {
     [dims, isMobile, isSmallMobile, isTablet, isDesktop, scale, s, d, mobileScale, layoutKey]
   );
 }
-
-// Card dimensions hook
-export function useCardDimensions() {
-  const { dims, isMobile, scale } = useResponsive();
-
-  return useMemo(() => {
-    const cardW = isMobile ? Math.min(dims.w - 32, 400) : Math.round(440 * scale);
-    const cardH = isMobile ? 'auto' : Math.round(320 * scale);
-    const cardMinH = isMobile ? 280 : Math.round(300 * scale);
-    const cardPadding = isMobile
-      ? '24px 20px 22px'
-      : `${Math.round(28 * scale)}px ${Math.round(30 * scale)}px ${Math.round(26 * scale)}px`;
-
-    return {
-      cardW,
-      cardH,
-      cardMinH,
-      cardPadding,
-    };
-  }, [dims.w, isMobile, scale]);
-}

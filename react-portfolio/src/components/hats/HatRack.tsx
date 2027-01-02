@@ -111,7 +111,7 @@ function OpenRack({ open, onClose }: HatRackProps) {
   const [overHead, setOverHead] = useState(false);
 
   const moodTimer = useRef<number | undefined>(undefined);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const figureRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<Partial<Record<HatId, HTMLButtonElement | null>>>({});
   const carryRef = useRef<Carry | null>(null);
@@ -197,9 +197,10 @@ function OpenRack({ open, onClose }: HatRackProps) {
     playTapSound();
     triggerHaptic(12);
     speak();
-    // On a phone the card sits below the fold: let the hat land, then bring the card up.
+    // On a phone the card sits below the fold: let the hat land, then bring it up,
+    // keeping the face that is wearing the hat on screen above it.
     if (window.matchMedia(PHONE_QUERY).matches) {
-      window.setTimeout(() => cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 600);
+      window.setTimeout(() => stageRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }), 600);
     }
   };
 
@@ -455,7 +456,7 @@ function OpenRack({ open, onClose }: HatRackProps) {
             </p>
           </header>
 
-          <div className={styles.stage}>
+          <div ref={stageRef} className={styles.stage}>
             <div className={styles.portrait} style={{ '--hat': headHatData?.accent } as React.CSSProperties}>
               {carry && (
                 <span className={`${styles.dropHint} ${overHead ? styles.dropHintHot : ''}`} aria-hidden="true">
@@ -522,7 +523,6 @@ function OpenRack({ open, onClose }: HatRackProps) {
               </div>
 
               <div
-                ref={cardRef}
                 className={`${styles.card} ${hat ? '' : styles.cardEmpty} ${carry && carryFromHead && !overHead ? styles.cardLeaving : ''}`}
                 style={{ '--hat': hat?.accent } as React.CSSProperties}
               >

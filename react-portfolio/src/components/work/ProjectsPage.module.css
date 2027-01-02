@@ -278,10 +278,10 @@
   }
 
   .pieces {
-    gap: 64px;
+    gap: 48px;
     grid-template-columns: minmax(0, 1fr);
     max-width: 560px;
-    padding: 48px max(24px, env(safe-area-inset-right)) 48px max(24px, env(safe-area-inset-left));
+    padding: 38px max(24px, env(safe-area-inset-right)) 48px max(24px, env(safe-area-inset-left));
   }
 
   .lead {
@@ -300,7 +300,23 @@
 
   .text,
   .lead .text {
-    margin-top: 26px;
+    margin-top: 22px;
+  }
+
+  .kind {
+    margin-top: 2px;
+  }
+
+  .description {
+    margin-top: 8px;
+  }
+
+  .stack {
+    margin-top: 6px;
+  }
+
+  .links {
+    margin-top: 12px;
   }
 
   .name,
@@ -310,6 +326,46 @@
 
   .description {
     font-size: 16px;
+  }
+}
+
+/* The small ones sit beside their picture, a scrap each, so the leads stay the leads. */
+@media (max-width: 599px) {
+  .piece:not(.lead) {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+  }
+
+  .piece:not(.lead) .text {
+    margin-top: -4px;
+  }
+
+  .piece:not(.lead) .print img {
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+
+  .piece:not(.lead) .name {
+    font-size: 30px;
+  }
+
+  .piece:not(.lead) .description {
+    font-size: 15px;
+  }
+
+  .piece:not(.lead) .live,
+  .piece:not(.lead) .code {
+    font-size: 15px;
+  }
+
+  .piece:not(.lead) .live {
+    padding: 0 15px;
+  }
+
+  .piece:not(.lead) .links {
+    gap: 4px 14px;
   }
 }
 
@@ -339,7 +395,21 @@
   }
 
   .pieces {
+    max-width: 860px;
     padding-top: 36px;
+  }
+
+  /* Picture and words side by side, so a whole project fits the short screen. */
+  .lead,
+  .lead:nth-child(even) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 36px;
+    align-items: center;
+  }
+
+  .lead .text {
+    margin: 0;
   }
 }
 

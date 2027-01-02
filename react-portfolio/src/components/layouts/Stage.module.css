@@ -1,0 +1,50 @@
+/* The board is the wide layout only. The phone page keeps the same children in
+   normal flow, decided here rather than in JavaScript so the first paint is right. */
+@media (min-width: 769px) and (min-height: 501px), (min-width: 1025px) {
+  .stage {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: var(--stage-w);
+    height: var(--stage-h);
+    transform: var(--stage-fit);
+    transform-origin: 0 0;
+  }
+
+  .doors {
+    position: absolute;
+    top: var(--doors-y);
+    left: var(--doors-x);
+    z-index: 400;
+    width: var(--doors-w);
+  }
+}
+
+/* Phones: one screen, the work doors at the foot of it. */
+@media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
+  .main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* z-index works on a grid item without positioning it, so what is pinned
+     inside still measures from the page. */
+  .stage {
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--pocket-head) - env(safe-area-inset-top));
+    overflow-x: clip;
+  }
+
+  /* First for the keyboard, last on the screen. */
+  .doors {
+    order: 1;
+  }
+
+  /* In the server's HTML for wide screens. */
+  .board {
+    display: none;
+  }
+}

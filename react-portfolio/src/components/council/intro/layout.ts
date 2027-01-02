@@ -1,5 +1,5 @@
 import { PORTRAIT_ASPECT } from './constants';
-import { viewScale } from '../scale';
+import { MIN_SCALE, PHONE_MAX_W, viewScale } from '../scale';
 
 // Where everything sits, computed from the viewport instead of measured from
 // the DOM, so the stickers can be driven by transforms alone and the whole
@@ -70,11 +70,20 @@ export function sceneSeatSize(w: number, h?: number): number {
 }
 
 /**
+ * A phone on its side has no height for the stacked arrangement, so it takes the
+ * desktop's side by side one at its smallest scale. Below 612px wide the lineup
+ * would run into the title. Kept in step with the last block of intro.module.css.
+ */
+const isSidewaysPhone = (w: number, h: number) => w >= 612 && w <= PHONE_MAX_W && h <= 500;
+
+export const introScale = (w: number, h: number) => (isSidewaysPhone(w, h) ? MIN_SCALE : viewScale(w, h));
+
+/**
  * The intro is laid out at the scene's design scale and grown with it on a
  * big screen, so the stickers land on seats of the size the scene renders.
  */
 export function computeLayout(viewport: Viewport): IntroLayout {
-  const k = viewScale(viewport.w, viewport.h);
+  const k = introScale(viewport.w, viewport.h);
   if (k === 1) return computeDesignLayout(viewport);
   const base = computeDesignLayout({
     w: viewport.w / k,
@@ -133,7 +142,7 @@ function computeDesignLayout({ w, h, safeTop = 0, safeBottom = 0 }: Viewport): I
   let bubble: IntroLayout['bubble'];
   if (wide) {
     const size = clamp(Math.min(h * 0.34, avail / PORTRAIT_ASPECT - 16), 150, 300);
-    const bubbleW = clamp(w * 0.34, 360, 480);
+    const bubbleW = h < 740 && w < 1140 ? 480 : clamp(w * 0.34, 360, 480);
     const between = 44;
     const left = (w - (size + between + bubbleW)) / 2;
     const cy = contentTop + avail / 2 - 8;
