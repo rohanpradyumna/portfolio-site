@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { SITE_URL } from "@/data/site";
 import "@/styles/theme.css";
 import "@/styles/globals.css";
 
@@ -27,7 +28,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://rohanpradyumna.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   alternates: {
     canonical: "/",
   },
@@ -76,8 +77,8 @@ const personSchema = {
   "@context": "https://schema.org",
   "@type": "Person",
   name: "Rohan Pradyumna",
-  url: "https://rohanpradyumna.vercel.app",
-  image: "https://rohanpradyumna.vercel.app/assets/og-card.jpg",
+  url: SITE_URL,
+  image: `${SITE_URL}/assets/og-card.jpg`,
   jobTitle: "AI Product Manager",
   worksFor: {
     "@type": "Organization",

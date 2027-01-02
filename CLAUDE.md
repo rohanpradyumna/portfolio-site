@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The portfolio is a **Next.js 16 + React 19 + TypeScript** app inside `react-portfolio/`. That subdirectory is the entire project — it has its own `package.json`, `next.config.ts`, and Vercel link.
 
-**Live:** https://rohanpradyumna.vercel.app
+**Live:** https://rohanpradyumna.com
 
 ## Commands
 
