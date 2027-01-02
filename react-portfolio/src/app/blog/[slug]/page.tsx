@@ -75,7 +75,7 @@ export default async function BlogPostPage({
       <div className="postBoard" />
 
       <div className="postBrand">
-        <a href="/" aria-label="rohan, back to the board">
+        <a href="/" aria-label="rohan, back home">
           <span className="name">rohan</span>
           <span className="dot" aria-hidden="true" />
         </a>

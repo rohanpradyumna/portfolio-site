@@ -57,7 +57,7 @@ export const COUNCIL_COPY = {
     soundOff: 'Sound: off',
     whichSeat: 'Which seat?',
     councilNoteLabel: 'From the council',
-    brandAria: 'rohan, back to the board',
+    brandAria: 'rohan, back home',
     closeStance: (school: string) => `Close ${school}`,
   },
 

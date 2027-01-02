@@ -63,8 +63,8 @@
     --card: #1a1a1a;
     --card-ink: #f5f2e8;
     --accent: #e85d3a;
-    --accent-blue: #2d6cdf;
-    --accent-green: #3a7d44;
+    --accent-blue: #2257b8;
+    --accent-green: #306a39;
     --accent-yellow: #f2c230;
     /* Deep enough to read as small text on the paper and on a card's tint (4.5:1). */
     --ai-ink: #b03d22;
@@ -659,7 +659,7 @@
   <div class="board"></div>
 
   <div class="brand">
-    <a href="/" aria-label="rohan, back to the board">
+    <a href="/" aria-label="rohan, back home">
       <span class="name">rohan</span>
       <span class="dot" aria-hidden="true"></span>
     </a>
@@ -789,6 +789,15 @@ menu.querySelector('button').addEventListener('click', () => menu.close());
 menu.querySelector('[aria-current]').addEventListener('click', (e) => {
   e.preventDefault();
   menu.close();
+});
+// Left alone, Tab goes from the last link out to the browser's own buttons.
+menu.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const stops = [...menu.querySelectorAll('button, a')];
+  const [from, to] = e.shiftKey ? [stops[0], stops.at(-1)] : [stops.at(-1), stops[0]];
+  if (document.activeElement !== from) return;
+  e.preventDefault();
+  to.focus();
 });
 menu.addEventListener('close', () => {
   // Safari doesn't focus a button when it is tapped, so the dialog can't give it back.
