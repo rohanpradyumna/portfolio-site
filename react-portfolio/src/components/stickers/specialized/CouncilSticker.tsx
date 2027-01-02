@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { NameTag } from '../base/NameTag';
 import { Sticker, StickerProps } from '../base/Sticker';
 import { useResponsive } from '@/hooks/useDimensions';
 import { CouncilEntryArt } from '@/components/council/portraits';
@@ -14,7 +15,10 @@ export function CouncilSticker(props: Omit<StickerProps, 'children'>) {
 
   return (
     <Sticker {...props}>
-      <CouncilEntryArt size={s(COUNCIL_STICKER_SIZE)} />
+      <div style={{ position: 'relative' }}>
+        <CouncilEntryArt size={s(COUNCIL_STICKER_SIZE)} />
+        <NameTag bottom={-10}>THE COUNCIL</NameTag>
+      </div>
     </Sticker>
   );
 }

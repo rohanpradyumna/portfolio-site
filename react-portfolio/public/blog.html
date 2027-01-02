@@ -66,6 +66,9 @@
     --accent-blue: #2d6cdf;
     --accent-green: #3a7d44;
     --accent-yellow: #f2c230;
+    /* Deep enough to read as small text on the paper and on a card's tint (4.5:1). */
+    --ai-ink: #b03d22;
+    --life-ink: #7d6200;
     --menu-u: 1;
   }
   @media (min-width: 600px) and (max-width: 768px) and (min-height: 501px) {
@@ -288,13 +291,13 @@
   }
 
   .tag-pill.ai {
-    background: var(--accent);
+    background: var(--ai-ink);
     color: white;
   }
   .tag-pill.ai.inactive {
     background: transparent;
-    color: var(--accent);
-    border-color: var(--accent);
+    color: var(--ai-ink);
+    border-color: var(--ai-ink);
   }
 
   .tag-pill.startups {
@@ -323,7 +326,7 @@
   }
   .tag-pill.life.inactive {
     background: transparent;
-    color: #b8940d;
+    color: var(--life-ink);
     border-color: var(--accent-yellow);
   }
 
@@ -407,10 +410,10 @@
     text-transform: lowercase;
   }
 
-  .post-tag.ai { background: rgba(232, 93, 58, 0.15); color: var(--accent); }
+  .post-tag.ai { background: rgba(232, 93, 58, 0.15); color: var(--ai-ink); }
   .post-tag.startups { background: rgba(45, 108, 223, 0.15); color: var(--accent-blue); }
   .post-tag.philosophy { background: rgba(58, 125, 68, 0.15); color: var(--accent-green); }
-  .post-tag.life { background: rgba(242, 194, 48, 0.25); color: #9a7a0a; }
+  .post-tag.life { background: rgba(242, 194, 48, 0.25); color: var(--life-ink); }
 
   .post-title {
     font-family: 'Instrument Serif', serif;

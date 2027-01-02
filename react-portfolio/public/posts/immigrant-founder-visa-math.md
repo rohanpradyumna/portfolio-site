@@ -17,7 +17,7 @@ Being an immigrant founder in the US is a constant calculus:
 
 - **OPT days remaining:** A countdown timer on your dreams
 - **H-1B lottery odds:** ~25% if you're lucky
-- **O-1 requirements:** "Extraordinary ability" — whatever that means
+- **O-1 requirements:** "Extraordinary ability," whatever that means
 - **Startup runway:** vs. visa runway
 
 You're playing chess on two boards simultaneously, and losing either game ends both.
@@ -54,7 +54,7 @@ Each transition is a risk point. Each risk point requires a plan B.
 A few things that made this easier:
 
 1. **Find a community.** Other immigrant founders get it. Join the group chats.
-2. **Talk to a good lawyer early.** Not when you need them — before.
+2. **Talk to a good lawyer early.** Not when you need them: before.
 3. **Document everything.** Your achievements, your press, your impact. You'll need it for O-1.
 4. **Build in public.** It creates a paper trail of your contributions.
 
@@ -66,4 +66,4 @@ You're not. The math is hard, but it's not impossible.
 
 ---
 
-*If you're an immigrant founder navigating this, I'm happy to chat. [Reach out](mailto:pradyumnarohan@gmail.com) — I've been there.*
+*If you're an immigrant founder navigating this, I'm happy to chat. [Reach out](mailto:pradyumnarohan@gmail.com). I've been there.*

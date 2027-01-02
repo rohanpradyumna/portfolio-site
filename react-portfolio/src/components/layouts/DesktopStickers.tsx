@@ -86,11 +86,13 @@ export function DesktopStickers({
   }, [positions]);
   const enter = (id: string): Slot => wave[id] ?? waveSlot(1);
 
+  // `title` is also what a screen reader calls the sticker, so each one needs it.
   return (
     <>
       {/* Word tags at top */}
       <WordSticker
         id="tag-founder"
+        title="ex-founder"
         text="ex-founder"
         initial={positions.tagPM || { x: 0, y: 0, rot: 0 }}
         zBase={5}
@@ -103,6 +105,7 @@ export function DesktopStickers({
       />
       <WordSticker
         id="tag-ai"
+        title="ai product manager"
         text="ai product manager"
         initial={positions.tagAI || { x: 0, y: 0, rot: 0 }}
         zBase={5}
@@ -117,6 +120,7 @@ export function DesktopStickers({
       {/* Portrait */}
       <PhotoSticker
         id="portrait"
+        title="about me"
         src="/assets/rohan-casual-cut.webp"
         w={portraitW}
         h={portraitH}
@@ -131,6 +135,7 @@ export function DesktopStickers({
       {/* Location stickers */}
       <ImageSticker
         id="charminar"
+        title="hyderabad · my hometown"
         src="/assets/icons/charminar.png"
         size={s(116)}
         initial={positions.charminar || { x: 0, y: 0, rot: 0 }}
@@ -143,6 +148,7 @@ export function DesktopStickers({
       {/* Communication */}
       <ImageSticker
         id="linkedin"
+        title="linkedin · open my profile"
         src="/assets/icons/linkedin.png"
         size={s(92)}
         initial={positions.linkedin || { x: 0, y: 0, rot: 0 }}
@@ -153,6 +159,7 @@ export function DesktopStickers({
       />
       <EmailSticker
         id="email"
+        title="email me"
         initial={positions.email || { x: 0, y: 0, rot: 0 }}
         zBase={10}
         onClick={handlers.openEmail}
@@ -163,6 +170,7 @@ export function DesktopStickers({
       {/* Travel */}
       <ImageSticker
         id="plane"
+        title="travel · where i've been"
         src="/assets/icons/plane.png"
         size={s(104)}
         initial={positions.plane || { x: 0, y: 0, rot: 0 }}
@@ -173,6 +181,7 @@ export function DesktopStickers({
       />
       <ImageSticker
         id="beach"
+        title="beach · where i think best"
         src="/assets/icons/beach.png"
         size={s(98)}
         initial={positions.beach || { x: 0, y: 0, rot: 0 }}
@@ -185,6 +194,7 @@ export function DesktopStickers({
       {/* Hobbies / lifestyle */}
       <AirPodsSticker
         id="airpods"
+        title="music · press play"
         initial={positions.headphones || { x: 0, y: 0, rot: 0 }}
         zBase={7}
         onPlay={handlers.toggleMusic}
@@ -193,6 +203,7 @@ export function DesktopStickers({
       />
       <ImageSticker
         id="coffee"
+        title="coffee · what i drink"
         src="/assets/icons/coffee.png"
         size={s(88)}
         initial={positions.coffee || { x: 0, y: 0, rot: 0 }}
@@ -203,6 +214,7 @@ export function DesktopStickers({
       />
       <CameraSticker
         id="camera"
+        title="camera · my photo walks"
         initial={positions.camera || { x: 0, y: 0, rot: 0 }}
         zBase={7}
         onClick={handlers.cameraVibes}
@@ -211,6 +223,7 @@ export function DesktopStickers({
       />
       <ImageSticker
         id="gym"
+        title="gym · the grind"
         src="/assets/icons/gym.png"
         size={s(96)}
         initial={positions.gym || { x: 0, y: 0, rot: 0 }}
@@ -221,6 +234,7 @@ export function DesktopStickers({
       />
       <PickleballSticker
         id="pickleball"
+        title="racket sports · what i play"
         initial={positions.pickleball || { x: 0, y: 0, rot: 0 }}
         zBase={7}
         onClick={handlers.pickleballVibes}
@@ -229,6 +243,7 @@ export function DesktopStickers({
       />
       <ImageSticker
         id="terrapin"
+        title="university of maryland · my masters"
         src="/assets/icons/terrapin.png"
         size={s(96)}
         initial={positions.terrapin || { x: 0, y: 0, rot: 0 }}
@@ -264,6 +279,7 @@ export function DesktopStickers({
       {/* Rabbit holes: the topic machine */}
       <WheelSticker
         id="wheel"
+        title="rabbit holes · find something to learn"
         initial={positions.wheel || { x: 0, y: 0, rot: 0 }}
         zBase={7}
         onClick={handlers.openWheel}
@@ -278,13 +294,14 @@ export function DesktopStickers({
         zBase={7}
         onClick={handlers.openCouncil}
         {...enter('council')}
-        title="the council · question everything"
+        title="the council · ask six philosophers"
         peekLabel="the council has opinions →"
       />
 
       {/* Easter Egg: Coffee Machine, tucked into the bottom-left corner */}
       <CoffeeMachineSticker
         id="coffeeMachine"
+        title="espresso machine · brew a cup"
         initial={{ x: COFFEE_MACHINE.x, y: COFFEE_MACHINE.y, rot: -3 }}
         zBase={6}
         onBrew={handlers.brewCoffee}

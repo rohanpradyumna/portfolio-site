@@ -31,8 +31,8 @@ export interface Role {
 export const ROLES: Role[] = [
   {
     id: 'yotta',
-    company: 'Yottaflex.ai',
-    short: 'Yottaflex',
+    company: 'YottaFlex.ai',
+    short: 'YottaFlex',
     monogram: 'Yf',
     color: '#c4472a',
     role: 'Product Manager & AI Consultant',
@@ -47,7 +47,7 @@ export const ROLES: Role[] = [
       call:
         'Make people reviewers, not typists. AI writes the first draft, people own the judgment, and every roadmap call gets tested against that line.',
       result:
-        'Still in stealth. Alongside the product, it is turning Yottaflex from a dev shop into an AI company.',
+        'Still in stealth. Alongside the product, it is turning YottaFlex from a dev shop into an AI company.',
     },
     skills: ['LLMs', 'AI product', 'SDLC automation', 'Roadmapping'],
   },

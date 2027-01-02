@@ -47,11 +47,11 @@ But here's what nobody talks about: **vibe coding requires taste.**
 
 You need to know what good code looks like to evaluate AI output. You need to understand architecture to guide AI decisions. You need experience to know when the AI is confidently wrong.
 
-The skill isn't disappearing — it's transforming.
+The skill isn't disappearing. It's transforming.
 
 ## What I'm Building
 
-At [Yottaflex](https://yottaflex.ai), we're betting on this shift. We're building tools that turn messy requirements into working code, turning engineers from typers into reviewers.
+At [YottaFlex](https://yottaflex.ai), we're betting on this shift. We're building tools that turn messy requirements into working code, turning engineers from typers into reviewers.
 
 It's not about replacing developers. It's about amplifying them.
 

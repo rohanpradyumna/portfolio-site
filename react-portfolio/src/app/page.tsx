@@ -369,7 +369,7 @@ export default function Home() {
         drag stickers · tap to interact · swipe cards
       </div>
 
-      {/* Persistent contact pill (appears after a short delay, outside the Stage) */}
+      {/* Persistent way to the consulting page (outside the Stage) */}
       <FixedCTA />
 
       {/* Main content. Doors first, so the keyboard meets the work before the stickers. */}

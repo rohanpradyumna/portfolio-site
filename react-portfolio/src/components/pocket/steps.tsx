@@ -64,7 +64,7 @@ export const STEPS: Step[] = [
   {
     id: 'writing',
     name: 'Writing',
-    line: 'On building, startups and visa math.',
+    line: 'On AI, startups and visa math.',
     art: <FolderArt />,
     actions: [{ label: 'Read', ...PLACES.writing }],
   },
