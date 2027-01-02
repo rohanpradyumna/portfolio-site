@@ -76,10 +76,11 @@ In `page.tsx`, the `{ positions, bbox }` `useMemo` is the layout brain: it place
 
 ### The phone menu
 
-`src/components/menu/`: the same small "Menu" in the top right of every page on phones, opening the same sheet. Desktops don't have it.
+`src/components/menu/`: the same small "Menu" in the top right of every page on phones, opening the same sheet. Desktops don't have it: they get Experience and Projects beside the mark instead (`WorkLinks`, see below).
 
 - **The list** is `PLACES` in `data/menu.ts`. A new page is one line there, then `npx vitest run staticMenu -u` to write it into `public/blog.html`, which has its own copy (`npm test` fails while the two differ).
-- A new page adds `<SiteMenu pinned />`, or `<SiteMenu />` inside a header row. The homepage, the hat rack and the espresso film share the homepage's own sheet instead, which opens over them: the film holds still while it is up.
+- A new page adds `<WorkLinks />` and `<SiteMenu pinned />`, or `<SiteMenu />` inside a header row. The homepage, the hat rack and the espresso film share the homepage's own sheet instead, which opens over them: the film holds still while it is up.
+- **`WorkLinks`** (`components/work/`) is the desktop's half: the work header's two links, on every page but the homepage, shown exactly where the menu isn't. They scroll away with the page so they never sit on its content. On The Council they are smaller, and go under the mark where the seats need the row. `blog.html` has its own copy, written by the same `staticMenu` test.
 - What opens over the homepage has an address for the other pages: `/#story`, `/#hats`, `/#brew`.
 - `useOverlayHistory` makes Back close a sheet rather than leave the page.
 

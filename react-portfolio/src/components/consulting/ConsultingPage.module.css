@@ -34,6 +34,10 @@
   margin-top: env(safe-area-inset-top);
 }
 
+.workLinks {
+  margin-left: 32px;
+}
+
 .menu {
   margin-left: auto;
   margin-right: -12px;

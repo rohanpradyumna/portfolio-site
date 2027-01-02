@@ -11,12 +11,6 @@
   border-bottom: 1px solid var(--grid-strong);
 }
 
-.tabs {
-  display: flex;
-  gap: 4px;
-}
-
-.tab,
 .email {
   display: inline-flex;
   align-items: center;
@@ -26,17 +20,8 @@
   font-family: var(--font-sans);
   font-size: 15px;
   font-weight: 500;
-  color: var(--ink-secondary);
   text-decoration: none;
   transition: background-color 150ms ease, color 150ms ease;
-}
-
-.tab[aria-current] {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.email {
   margin-left: auto;
   background: var(--accent-orange);
   color: var(--paper);
@@ -44,6 +29,11 @@
 
 /* On the cutting mat the bar is a strip of the mat itself. */
 .onMat {
+  --link-ink: var(--mat-ink-secondary);
+  --link-current: var(--mat-ink);
+  --link-on-current: var(--mat-deep);
+  --link-hover: var(--mat);
+  --link-ink-hover: var(--mat-ink);
   background: var(--mat-deep);
   border-bottom-color: var(--mat-line-strong);
 }
@@ -51,15 +41,6 @@
 .onMat .mark,
 .onMat .menu {
   color: var(--mat-ink);
-}
-
-.onMat .tab {
-  color: var(--mat-ink-secondary);
-}
-
-.onMat .tab[aria-current] {
-  background: var(--mat-ink);
-  color: var(--mat-deep);
 }
 
 .onMat .email {
@@ -73,19 +54,13 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .tab:not([aria-current]):hover {
-    background: var(--paper-depth);
-    color: var(--ink);
+  .email:hover {
+    background: var(--ink);
   }
 
-  .onMat .tab:not([aria-current]):hover,
   .onMat .email:hover {
     background: var(--mat);
     color: var(--mat-ink);
-  }
-
-  .email:hover {
-    background: var(--ink);
   }
 }
 
@@ -103,12 +78,7 @@
     margin-left: auto;
   }
 
-  .tab {
-    padding: 0 14px;
-  }
-
-  /* The title already says which page this is, and the footer carries the email. */
-  .tab[aria-current],
+  /* The footer carries it. */
   .email {
     display: none;
   }

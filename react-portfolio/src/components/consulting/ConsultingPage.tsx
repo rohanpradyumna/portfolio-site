@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { SiteMenu } from '@/components/menu';
 import { HomeMark } from '@/components/ui/HomeMark';
 import { CONSULTING_COPY as copy, PROJECT_EMAIL } from '@/data/consulting';
+import { WorkLinks } from '@/components/work/WorkLinks';
 import { CopyEmail } from './CopyEmail';
 import styles from './ConsultingPage.module.css';
 
@@ -12,6 +13,7 @@ export function ConsultingPage() {
     <div className={styles.page} data-scroll-page>
       <header className={styles.bar}>
         <HomeMark href="/" />
+        <WorkLinks className={styles.workLinks} />
         <SiteMenu className={styles.menu} />
       </header>
       <main className={styles.main}>
