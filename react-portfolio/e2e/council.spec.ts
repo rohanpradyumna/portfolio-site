@@ -54,7 +54,8 @@ test.describe('asking', () => {
     await page.getByRole('button', { name: /^Stoic lens, with/ }).tap();
     const card = page.getByText('Sort what’s yours to decide from what isn’t.').last();
     await card.scrollIntoViewIfNeeded();
-    await swipe(page, card, { x: -160 });
+    // Past halfway, so it turns at any speed. A short swipe only does when it is quick.
+    await swipe(page, card, { x: -260 }, 8, 0.9);
     // A finger pages the cards. A mouse keeps its text selection, and WebKit only has a mouse here.
     const moved = test.info().project.name === 'phone-chromium';
     await expect(page.getByRole('button', { name: moved ? 'Ask the Pragmatist lens' : 'Ask the Stoic lens' })).toBeVisible();

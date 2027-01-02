@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { CONSULTING, LINKS } from '@/data/links';
-import { brokenImages, expect, PAGE_TYPES, test } from './support';
+import { brokenImages, expect, openCouncil, PAGE_TYPES, test } from './support';
 
 /* A short look at the desktop site: that it is there, and that the phone's isn't. */
 
@@ -156,6 +156,96 @@ test('every page fits laptops and big screens', async ({ page }) => {
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect.soft(over, `${path} at ${size.width}`).toBeLessThanOrEqual(0);
     }
+  }
+});
+
+test.describe('the links to the work', () => {
+  const INSIDE = PAGE_TYPES.slice(1);
+  const workLinks = (page: Page) => page.getByRole('navigation', { name: 'Work' }).getByRole('link');
+
+  for (const { path, heading } of INSIDE) {
+    test(`${path} leads to Experience and Projects`, { tag: '@smoke' }, async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('council:intro-seen', '1'));
+      for (const name of ['Experience', 'Projects']) {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { name: heading, exact: true }).first()).toBeVisible();
+        await expect(workLinks(page)).toHaveText(['Experience', 'Projects']);
+        await workLinks(page).filter({ hasText: name }).click();
+        await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+      }
+    });
+  }
+
+  // Either side of both edges of the phone layout: its width, and its height when on its side.
+  test('there is the phone menu or there are the links, never both and never neither', async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.addInitScript(() => localStorage.setItem('council:intro-seen', '1'));
+    for (const { path } of INSIDE) {
+      await page.goto(path);
+      for (const [width, height, phone] of [
+        [390, 844, true],
+        [768, 1024, true],
+        [769, 1024, false],
+        [844, 390, true],
+        [1024, 500, true],
+        [1024, 501, false],
+        [1025, 500, false],
+        [1440, 900, false],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        const at = `${path} at ${width}x${height}`;
+        await expect.soft(page.getByRole('button', { name: 'Menu' }), `menu, ${at}`).toHaveCount(phone ? 1 : 0);
+        // On a phone the two work pages still point at each other, beside the menu.
+        const other = { '/experience': ['Projects'], '/projects': ['Experience'] }[path as string] ?? [];
+        await expect.soft(workLinks(page), `links, ${at}`).toHaveText(phone ? other : ['Experience', 'Projects']);
+      }
+    }
+  });
+});
+
+test.describe('The Council on a tablet', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  for (const [width, height] of [[769, 1024], [820, 1180], [900, 600], [1024, 768], [1100, 800]]) {
+    test(`at ${width}x${height} nothing in the header is under anything else`, async ({ page, council }) => {
+      await page.setViewportSize({ width, height });
+      council.reply([
+        { type: 'session', threadToken: 'pretend', exchangesLeft: 1, visitorLeft: 3, resetAt: null },
+        { type: 'turn_start', turnId: 'a', role: 'seat', seatId: 'stoic' },
+        { type: 'delta', turnId: 'a', text: 'Start with what is yours.' },
+        { type: 'turn_end', turnId: 'a' },
+        { type: 'done' },
+      ]);
+      await openCouncil(page);
+      /** Who loses part of their own area to whom, among the mark, the two links and everything beside them. */
+      const covered = () =>
+        page.evaluate(() => {
+          const name = (el: Element) => (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30);
+          const header = (el: Element) => Boolean(el.closest('nav[aria-label="Work"]')) || /^rohan/.test(name(el));
+          const lost = new Set<string>();
+          for (const el of document.querySelectorAll('a[href], button')) {
+            if (!el.checkVisibility({ visibilityProperty: true })) continue;
+            const r = el.getBoundingClientRect();
+            for (let i = 1; i < 12; i++) {
+              for (let j = 1; j < 8; j++) {
+                const top = document.elementFromPoint(r.left + (r.width * i) / 12, r.top + (r.height * j) / 8)?.closest('a, button');
+                if (top && top !== el && (header(el) || header(top))) lost.add(`${name(el)} is under ${name(top)}`);
+              }
+            }
+          }
+          return [...lost];
+        });
+      const clear = (when: string) => expect.poll(covered, when).toEqual([]);
+      await clear('before asking');
+      await page.getByRole('button', { name: /^Stoic lens, with/ }).tap();
+      await expect(page.getByRole('button', { name: 'Ask the Stoic lens' })).toBeVisible();
+      await clear('with a seat open');
+      await page.getByLabel('Your question').fill('Where do I start?');
+      await page.getByRole('button', { name: 'Ask the Stoic lens' }).tap();
+      await expect(page.getByText('Start with what is yours.')).toBeVisible();
+      await page.evaluate(() => document.querySelectorAll('*').forEach((el) => void (el.scrollTop = 0)));
+      await clear('in conversation');
+    });
   }
 });
 

@@ -191,13 +191,13 @@ export async function openCouncil(page: Page) {
 /**
  * A finger dragging across the screen. Chromium gets real touch events. WebKit
  * has no way to send them from a test, so there it is a mouse drag, which runs
- * the same pointer handlers.
+ * the same pointer handlers. `start` is how far across it the finger lands.
  */
-export async function swipe(page: Page, on: Locator, by: { x?: number; y?: number }, steps = 8) {
+export async function swipe(page: Page, on: Locator, by: { x?: number; y?: number }, steps = 8, start = 0.5) {
   // A rehearsed hover waits for it to stop moving, so the finger lands on it and not where it was.
   await on.hover({ trial: true });
   const box = (await on.boundingBox())!;
-  const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const from = { x: box.x + box.width * start, y: box.y + box.height / 2 };
   const at = (i: number) => ({ x: from.x + ((by.x ?? 0) * i) / steps, y: from.y + ((by.y ?? 0) * i) / steps });
   const frame = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(r)));
   if (page.context().browser()?.browserType().name() === 'chromium') {
