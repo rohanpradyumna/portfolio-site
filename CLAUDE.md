@@ -81,11 +81,15 @@ In `page.tsx`, the `{ positions, bbox }` `useMemo` is the layout brain: it place
 
 `/experience` and `/projects` are real routes, built in `src/components/work/`. They are deliberately two different places: never let them share a card component.
 
-- **Experience** (`ExperiencePage.tsx`, copy in `data/experience.ts`): company badges on lanyards, then a story per company. Professional roles only. Role ids are anchors (`/experience#nsp`), and the hat rack's receipts in `data/hats.ts` link to them.
+- **Experience** (`ExperiencePage.tsx`, copy in `data/experience.ts`): company badges on lanyards, then a story per company. Professional roles only. Role ids are anchors (`/experience#nsp`), and the hat rack's receipts in `data/hats.ts` link to them (the Consulting hat's goes to `/consulting`).
 - **Projects** (`ProjectsPage.tsx`, copy in `data/projects.ts`): a green cutting mat with cut pieces. Screenshots are 16:10 webp in `public/assets/projects/`. Only link public repositories.
 - `WorkDoors.tsx` is the way in from the homepage: a lanyard badge and an offcut of the cutting mat (drawn in `DoorArt.tsx`), with the page name as their only text. The doors are real links, first in the DOM, and stickers are pushed clear of them.
 - The board locks document scrolling; a page that should scroll normally puts `data-scroll-page` on its root (see `globals.css`).
 - `/#brew` opens the espresso film on arrival. The hat rack uses the shared full-screen shell in `components/experience/Takeover.tsx`.
+
+### The consulting page
+
+`/consulting` (`src/components/consulting/`, copy in `data/consulting.ts`) is for people who might hire Rohan: three things, one real example, one email button. Keep it that short, and never add a client, result or price that isn't already public on the site. `CONSULTING` in `data/links.ts` is the homepage's way in.
 
 ### The espresso film
 
