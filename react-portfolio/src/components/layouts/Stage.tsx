@@ -37,7 +37,7 @@ interface ContentBox {
  * transformPagePoint correction, which double-corrects and breaks drag tracking.)
  *
  * On phones there is no board to fit: Stage.module.css drops the transform and the
- * same children flow down the page.
+ * stage is a plain column, as tall as the screen.
  */
 export function Stage({
   bbox,

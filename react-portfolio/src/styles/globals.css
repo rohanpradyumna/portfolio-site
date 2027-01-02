@@ -233,24 +233,22 @@ html {
     padding-bottom: calc(72px + env(safe-area-inset-bottom));
   }
 
-  /* The phone homepage opens on a poster: the name in two lines, Rohan standing in
-     front of it, the work doors at his feet. The header, the doors and the
-     stickers live in different components, so they share its measurements here.
-     svh, so the doors clear the browser's bars. */
+  /* The phone homepage's first line: the name, with the menu button beside it
+     (PocketHome). In the flow, so a long name at a large text size makes room. */
   :root {
-    --k: 1;
-    --poster-h: clamp(500px, calc(100svh - 36px), calc(700px * var(--k)));
-    --name: min(24.9vw, calc(var(--poster-h) * 0.168));
-    /* Rohan's cap comes up to the foot of the second line. */
-    --figure-h: calc(var(--poster-h) - var(--name) * 1.62 - 22px);
-    --door: min(43vw, 270px);
+    --pocket-head: 3.5rem;
+    --pocket-u: 1;
   }
 
   .brand {
-    position: absolute;
+    position: relative;
+    top: auto;
+    left: auto;
     z-index: 1;
-    top: calc(12px + env(safe-area-inset-top));
-    left: max(14px, env(safe-area-inset-left));
+    align-items: center;
+    min-height: var(--pocket-head);
+    margin-top: env(safe-area-inset-top);
+    padding: 0 6rem 6px max(24px, env(safe-area-inset-left));
   }
 
   .brand-title {
@@ -259,14 +257,9 @@ html {
 
   .brand .name,
   .brand .surname {
-    display: block;
-    font-size: var(--name);
-    line-height: 0.8;
-    letter-spacing: -0.045em;
-  }
-
-  .brand .surname {
-    display: block;
+    display: inline;
+    font-size: calc(1.5rem * var(--pocket-u));
+    letter-spacing: -0.02em;
     color: var(--ink);
   }
 
@@ -285,33 +278,10 @@ html {
   }
 }
 
-@media (min-width: 360px) and (max-width: 374px) {
-  :root { --k: 0.93; }
-}
-
-@media (max-width: 359px) {
-  :root { --k: 0.83; }
-}
-
-@media (min-width: 405px) and (max-width: 519px) {
-  :root { --k: 1.08; }
-}
-
-@media (min-width: 520px) and (max-width: 768px) and (min-height: 501px) {
-  :root { --k: 1.45; }
-}
-
-@media (min-width: 700px) and (max-width: 768px) and (min-height: 501px) {
-  :root { --k: 1.7; }
-}
-
-@media (max-height: 500px) and (max-width: 1024px) and (orientation: landscape) {
+@media (min-width: 600px) and (max-width: 768px) and (min-height: 501px) {
   :root {
-    --k: 1;
-    --poster-h: clamp(300px, calc(100svh - 24px), 460px);
-    --name: min(11.6vw, calc(var(--poster-h) * 0.3));
-    --figure-h: calc(var(--poster-h) - 14px);
-    --door: min(21vw, 190px);
+    --pocket-head: 4.5rem;
+    --pocket-u: 1.4;
   }
 }
 

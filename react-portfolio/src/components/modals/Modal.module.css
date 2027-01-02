@@ -143,19 +143,6 @@
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
   }
-
-  .sheet {
-    overscroll-behavior: contain;
-  }
-
-  /* The notes are written at 11 to 13.5px for the desktop dialog. */
-  .body {
-    zoom: 1.12;
-  }
-
-  .closeButton {
-    color: rgba(245, 242, 232, 0.85);
-  }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

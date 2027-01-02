@@ -5,7 +5,7 @@ import { MotionConfig } from 'framer-motion';
 import { useResponsive } from '@/hooks/useDimensions';
 import { useLayout } from '@/hooks/useLayout';
 import { useSongAudio } from '@/hooks/useAudio';
-import { CardStack, type DeckHandle } from '@/components/cards';
+import { CardStack } from '@/components/cards';
 import { Modal, StoicWisdomModal, AIShowcaseModal, UmdRoll } from '@/components/modals';
 import { WorkDoors } from '@/components/work/WorkDoors';
 import { HatRack } from '@/components/hats/HatRack';
@@ -14,10 +14,10 @@ import { EqBars } from '@/components/ui/EqBars';
 import { FixedCTA } from '@/components/ui/FixedCTA';
 import { DesktopStickers, Stage } from '@/components/layouts';
 import layoutStyles from '@/components/layouts/Stage.module.css';
-import { PocketPile, PocketPoster } from '@/components/pocket';
+import { PocketHome, PocketMenu, PocketStory, type Opens } from '@/components/pocket';
 import { COFFEE_MACHINE, DOORS, HUB } from '@/components/layouts/board';
 import { STOIC_QUOTES } from '@/data/quotes';
-import { STICKERS, type BoardHandlers } from '@/data/stickers';
+import { LINKS } from '@/data/links';
 import { StoicQuote } from '@/types';
 import { placeOrbital, resolveCluster, positionsToObject } from '@/utils/layoutEngine';
 
@@ -36,6 +36,9 @@ type ModalType =
   | 'hats'
   | 'espresso'
   | 'stoic'
+  // Phones only
+  | 'menu'
+  | 'story'
   | null;
 
 export default function Home() {
@@ -59,8 +62,8 @@ export default function Home() {
       .catch(() => {});
   }, []);
 
-  // Responsive state. `layout` says which board to mount; everything the two share
-  // (name, doors, cards) is one set of elements that CSS arranges for each.
+  // Responsive state. `layout` says which homepage to mount; the name and the work
+  // doors are one set of elements that CSS arranges for each.
   const { isMobile, s, d } = useResponsive();
   const layout = useLayout();
 
@@ -246,13 +249,11 @@ export default function Home() {
   }, []);
   const espressoFailed = useCallback(() => setModal('stoic'), []);
 
-  const deck = useRef<DeckHandle>(null);
-
   // Event handlers
-  const handlers = useMemo<BoardHandlers>(
+  const handlers = useMemo(
     () => ({
-      openLinkedIn: () => window.open(STICKERS.linkedin.href, '_blank'),
-      openEmail: () => (window.location.href = STICKERS.email.href),
+      openLinkedIn: () => window.open(LINKS.linkedin, '_blank'),
+      openEmail: () => (window.location.href = LINKS.email),
       charminarFact: () => setModal('charminar'),
       travelList: () => setModal('travel'),
       beachVibes: () => setModal('beach'),
@@ -268,28 +269,32 @@ export default function Home() {
       },
       terrapinFact: () => setModal('terrapin'),
       openHats: () => setModal('hats'),
-      showCard: (id: string) => {
-        deck.current?.show(id);
-        document.querySelector('[data-deck]')?.scrollIntoView({
-          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-          block: 'center',
-        });
-      },
-      openWriting: () => (window.location.href = STICKERS.writing.href),
-      openWheel: () => (window.location.href = STICKERS.wheel.href),
-      openCouncil: () => (window.location.href = STICKERS.council.href),
+      openWriting: () => (window.location.href = LINKS.writing),
+      openWheel: () => (window.location.href = LINKS.wheel),
+      openCouncil: () => (window.location.href = LINKS.council),
       // The film ends on the quote. If it can't load, the quote still gets served.
       brewCoffee: () => {
         pourQuote();
         // On a slow connection they may have opened something else by now: leave it be.
+        const serve = (what: ModalType) =>
+          setModal((open) => (open && open !== 'menu' ? open : aiOpenRef.current ? null : what));
         return preloadEspresso().then(
-          () => setModal((open) => open ?? (aiOpenRef.current ? null : 'espresso')),
-          () => setModal((open) => open ?? (aiOpenRef.current ? null : 'stoic'))
+          () => serve('espresso'),
+          () => serve('stoic')
         );
       },
     }),
     [togglePlay, pourQuote]
   );
+
+  // The phone page's buttons. Coffee takes a moment to load, so its button says so.
+  const [brewing, setBrewing] = useState(false);
+  const openPocket = (what: Opens | 'menu') => {
+    if (what !== 'espresso') return setModal(what);
+    if (brewing) return;
+    setBrewing(true);
+    void handlers.brewCoffee().finally(() => setBrewing(false));
+  };
 
   // /#brew (from the projects page) goes straight to the film. The hash is spent
   // on arrival, so closing the film or reloading leaves a plain board.
@@ -330,6 +335,11 @@ export default function Home() {
       if (window.history.state?.pfOverlay) window.history.back();
     }
   }, [overlayOpen]);
+  // Arriving on an entry an overlay left behind (Back from a page it linked to,
+  // or a reload): nothing is open, so step past it, or Back would seem stuck here.
+  useEffect(() => {
+    if (!ownsEntry.current && window.history.state?.pfOverlay) window.history.back();
+  }, []);
   useEffect(() => {
     const onPop = () => {
       if (!ownsEntry.current) return;
@@ -373,7 +383,7 @@ export default function Home() {
       <FixedCTA />
 
       {/* Main content. Doors first, so the keyboard meets the work before the stickers. */}
-      <main suppressHydrationWarning>
+      <main className={layoutStyles.main} suppressHydrationWarning>
         <Stage bbox={bbox}>
           <div
             className={layoutStyles.doors}
@@ -396,12 +406,19 @@ export default function Home() {
               writingCount={writingCount}
             />
           ) : (
-            <PocketPoster handlers={handlers} />
+            <PocketHome ready={layout === 'phone'} brewing={brewing} covered={modal !== null} onOpen={openPocket} />
           )}
-          <CardStack ref={deck} />
-          {layout !== 'wide' && <PocketPile handlers={handlers} writingCount={writingCount} />}
+          {layout !== 'phone' && (
+            <div className={layoutStyles.board}>
+              <CardStack />
+            </div>
+          )}
         </Stage>
       </main>
+
+      {/* Phones: the menu and the story. They stay in the page while shut, so their words and links can be found. */}
+      <PocketMenu open={modal === 'menu'} keepMounted={layout !== 'wide'} brewing={brewing} onClose={closeModal} onOpen={openPocket} />
+      <PocketStory open={modal === 'story'} keepMounted={layout === 'phone'} onClose={closeModal} />
 
       {/* Modals */}
       <Modal open={modal === 'phone'} onClose={closeModal} title="call me" color="#1a1a1a">

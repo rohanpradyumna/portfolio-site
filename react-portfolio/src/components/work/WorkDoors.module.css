@@ -90,23 +90,64 @@
   }
 }
 
-/* Phones: one thumb each, sized by the poster they stand on (--door, globals.css). */
+/* Phones: two plain words at the foot of the page. */
 @media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
   .doors {
-    gap: calc(var(--door) * 0.08);
+    gap: 0;
+    padding: 0 max(24px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  }
+
+  .door,
+  .door:hover,
+  .door:active,
+  .door:hover:active {
+    flex: 1 1 0;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    color: var(--ink);
+    transform: none;
+    filter: none;
   }
 
   .door {
-    width: var(--door);
-    height: calc(var(--door) * 0.717);
+    padding: 14px 0 12px;
+    border-top: 1.5px solid var(--ink);
+  }
+
+  .door + .door {
+    padding-left: 20px;
+  }
+
+  .door + .door::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 1.5px;
+    background: var(--ink);
+  }
+
+  .door:active {
+    opacity: 0.6;
+  }
+
+  .door:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .art {
+    display: none;
   }
 
   .name {
-    bottom: calc(var(--door) * 0.071);
-    font-size: calc(var(--door) * 0.197);
+    position: static;
+    font-size: min(2rem * var(--pocket-u), 11vw);
+    line-height: 1.1;
   }
+}
 
-  .projects .name {
-    bottom: calc(var(--door) * 0.087);
+@media (max-height: 500px) and (max-width: 1024px) and (orientation: landscape) {
+  .door {
+    padding: 6px 0;
   }
 }

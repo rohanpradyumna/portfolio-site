@@ -1,20 +1,20 @@
 'use client';
 
-import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { animate, motion, useMotionValue, useTransform, type MotionValue, type PanInfo } from 'framer-motion';
 import { CARDS } from '@/data/cards';
-import { useResponsive } from '@/hooks/useDimensions';
 import { useAudio } from '@/hooks/useAudio';
 import { useMotion } from '@/hooks/useMotion';
 import { DECK } from '@/components/layouts/board';
 import { CardBody } from './CardBody';
-import { cardPose, dragToTurn, shortestStep, turnVelocity, wrap, type DeckGeometry } from './deck';
+import { cardPose, dragToTurn, turnVelocity, wrap, type DeckGeometry } from './deck';
 import styles from './CardStack.module.css';
 
 // No bounce: an overshoot would nudge the next card off the pile and back.
 const deal = { type: 'spring' as const, visualDuration: 0.5, bounce: 0 };
 const settle = { type: 'spring' as const, visualDuration: 0.3, bounce: 0.12 };
 
+const CARD = { width: 440, height: 320, minHeight: 300, padding: '28px 30px 26px' };
 const DRAG_THRESHOLD = 80;
 const FLING_VELOCITY = 500;
 
@@ -42,7 +42,7 @@ function DeckCard({ index, turn, pull, veil, isTop, geo }: DeckCardProps) {
   return (
     <motion.div
       className={styles.card}
-      style={{ transform, zIndex, pointerEvents: isTop ? 'auto' : 'none' }}
+      style={{ transform, zIndex, minHeight: CARD.minHeight, padding: CARD.padding, borderRadius: 18, pointerEvents: isTop ? 'auto' : 'none' }}
       role="group"
       aria-roledescription="slide"
       aria-label={`Card ${index + 1} of ${CARDS.length}`}
@@ -66,12 +66,7 @@ function DeckCard({ index, turn, pull, veil, isTop, geo }: DeckCardProps) {
   );
 }
 
-export interface DeckHandle {
-  /** Deal through to a card, the shorter way round. */
-  show: (id: string) => void;
-}
-
-export function CardStack({ ref }: { ref?: React.Ref<DeckHandle> }) {
+export function CardStack() {
   // Which card is on top. It never wraps, so every step has a direction.
   const [pos, setPos] = useState(0);
   const target = useRef(0);
@@ -81,19 +76,15 @@ export function CardStack({ ref }: { ref?: React.Ref<DeckHandle> }) {
   const pull = useMotionValue(0);
   const veil = useMotionValue(1);
 
-  const { isMobile, dims } = useResponsive();
-  // Only the swing needs the width as a number; the CSS sizes the card itself.
-  const cardW = isMobile ? Math.min(dims.w - 32, 440) : 440;
-  const { playShuffleSound, triggerHaptic } = useAudio();
+  const { playShuffleSound } = useAudio();
   const { reducedMotion } = useMotion();
-  const geo: DeckGeometry = { count: CARDS.length, width: cardW, drop: 6 };
+  const geo: DeckGeometry = { count: CARDS.length, width: CARD.width, drop: 6 };
 
   // No lock: another press mid-turn just moves the target, and the spring carries on.
   const go = useCallback(
-    (step: number, velocity?: number) => {
+    (dir: 1 | -1, velocity?: number) => {
       playShuffleSound();
-      if (isMobile) triggerHaptic(15);
-      target.current += step;
+      target.current += dir;
       setPos(target.current);
       if (reducedMotion) {
         turn.jump(target.current);
@@ -105,21 +96,10 @@ export function CardStack({ ref }: { ref?: React.Ref<DeckHandle> }) {
       animate(turn, target.current, velocity === undefined ? deal : { ...deal, velocity });
       animate(pull, 0, deal);
     },
-    [playShuffleSound, isMobile, triggerHaptic, reducedMotion, turn, pull, veil]
+    [playShuffleSound, reducedMotion, turn, pull, veil]
   );
   const next = useCallback(() => go(1), [go]);
   const prev = useCallback(() => go(-1), [go]);
-  useImperativeHandle(
-    ref,
-    () => ({
-      show: (id) => {
-        const to = CARDS.findIndex((c) => c.id === id);
-        const step = to < 0 ? 0 : shortestStep(target.current, to, CARDS.length);
-        if (step) go(step);
-      },
-    }),
-    [go]
-  );
 
   // Dragging left turns the deck by hand, 1:1 with the pointer. Dragging right
   // gives a little and lets the previous card peek out from under the pile.
@@ -133,7 +113,7 @@ export function CardStack({ ref }: { ref?: React.Ref<DeckHandle> }) {
   const onPan = (_e: PointerEvent, info: PanInfo) => {
     if (!holding.current) return;
     const dx = info.offset.x;
-    turn.set(target.current + dragToTurn(dx, cardW));
+    turn.set(target.current + dragToTurn(dx, CARD.width));
     pull.set(dx > 0 ? (dx * 90) / (dx + 160) : 0);
   };
   const onPanEnd = (_e: PointerEvent, info: PanInfo) => {
@@ -145,7 +125,7 @@ export function CardStack({ ref }: { ref?: React.Ref<DeckHandle> }) {
     // Mostly vertical: that was a scroll.
     const sideways = Math.abs(offset.x) > Math.abs(offset.y);
     if (sideways && (offset.x < -DRAG_THRESHOLD || velocity.x < -FLING_VELOCITY)) {
-      go(1, held ? turnVelocity(offset.x, velocity.x, cardW) : undefined);
+      go(1, held ? turnVelocity(offset.x, velocity.x, CARD.width) : undefined);
     } else if (sideways && (offset.x > DRAG_THRESHOLD || velocity.x > FLING_VELOCITY)) {
       go(-1);
     } else if (held) {
@@ -172,7 +152,6 @@ export function CardStack({ ref }: { ref?: React.Ref<DeckHandle> }) {
   return (
     <motion.div
       className={styles.container}
-      data-deck
       onPanStart={onPanStart}
       onPan={onPan}
       onPanEnd={onPanEnd}
@@ -181,7 +160,17 @@ export function CardStack({ ref }: { ref?: React.Ref<DeckHandle> }) {
         e.preventDefault();
         e.stopPropagation();
       }}
-      style={{ '--deck-y': `${DECK.cy}px` } as React.CSSProperties}
+      style={{
+        position: 'absolute',
+        left: '50%',
+        top: DECK.cy,
+        transform: 'translate(-50%, -50%)',
+        width: CARD.width,
+        height: CARD.height,
+        minHeight: CARD.minHeight,
+        zIndex: 500,
+        margin: 0,
+      }}
       role="region"
       aria-label="Card stack"
       aria-roledescription="carousel"
@@ -200,7 +189,7 @@ export function CardStack({ ref }: { ref?: React.Ref<DeckHandle> }) {
           />
         ))}
         {/* The buttons never move, so quick presses always land and focus is never lost. */}
-        <div className={styles.controls}>
+        <div className={styles.controls} style={{ padding: CARD.padding }}>
           <div className={styles.chrome}>
             <button type="button" className={styles.press} onClick={prev} aria-label="Previous card" />
             <span className={styles.count} style={{ visibility: 'hidden' }} aria-hidden="true">
@@ -213,7 +202,6 @@ export function CardStack({ ref }: { ref?: React.Ref<DeckHandle> }) {
       <span className="sr-only" aria-live="polite">
         {pos === 0 ? '' : `Card ${top + 1} of ${CARDS.length}`}
       </span>
-
     </motion.div>
   );
 }

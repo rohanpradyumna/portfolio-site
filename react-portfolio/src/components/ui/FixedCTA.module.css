@@ -54,16 +54,9 @@
   }
 }
 
-.inFlow {
-  position: static;
-  min-height: 52px;
-  padding: 0 24px;
-  font-size: 15px;
-  animation: none;
-}
-
+/* Phones keep the page empty; the last step says hi instead. */
 @media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
-  .floating {
+  .pill {
     display: none;
   }
 }

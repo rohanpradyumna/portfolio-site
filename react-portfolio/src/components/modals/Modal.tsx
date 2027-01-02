@@ -2,7 +2,6 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useResponsive } from '@/hooks/useDimensions';
-import { useSheetSwipe } from './useSheetSwipe';
 import styles from './Modal.module.css';
 
 interface ModalProps {
@@ -182,8 +181,6 @@ export function Modal({ open, onClose, children, title, color = '#1a1a1a', noAni
     };
   }, [open]);
 
-  const swipe = useSheetSwipe(modalRef, onClose);
-
   if (!rendered) return null;
 
   const overlayClass = [styles.overlay, noAnimation && styles.instant].filter(Boolean).join(' ');
@@ -220,13 +217,12 @@ export function Modal({ open, onClose, children, title, color = '#1a1a1a', noAni
         style={{
           background: color,
           borderRadius: isMobile ? '20px 20px 0 0' : 16,
-          padding: isMobile ? '12px 20px calc(32px + env(safe-area-inset-bottom))' : '28px 32px',
-          maxWidth: isMobile ? 640 : 460,
-          minWidth: isMobile ? 0 : 340,
+          padding: isMobile ? '24px 20px 32px' : '28px 32px',
+          maxWidth: isMobile ? '100%' : 460,
+          minWidth: isMobile ? '100%' : 340,
           width: isMobile ? '100%' : 'auto',
-          maxHeight: isMobile ? '85dvh' : 'none',
+          maxHeight: isMobile ? '85vh' : 'none',
         }}
-        {...(isMobile ? swipe : {})}
       >
         {/* Drag handle for mobile */}
         {isMobile && <div className={styles.dragHandle} />}
@@ -236,7 +232,7 @@ export function Modal({ open, onClose, children, title, color = '#1a1a1a', noAni
           onClick={onClose}
           className={styles.closeButton}
           style={{
-            top: isMobile ? 14 : 12,
+            top: isMobile ? 20 : 12,
             right: isMobile ? 16 : 14,
           }}
           aria-label="Close modal"

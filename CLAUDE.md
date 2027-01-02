@@ -19,7 +19,7 @@ npm run build    # next build
 npm run start    # serve production build
 npm run lint     # eslint (flat config: core-web-vitals + typescript)
 npx tsc --noEmit # typecheck
-npm test         # vitest: pure logic only (council, card deck, phone sticker gestures)
+npm test         # vitest: pure logic only (council, phone steps)
 ```
 
 The unit tests cover pure logic; nothing renders. Verify anything visual in a browser (often via the Playwright MCP tools), alongside `tsc --noEmit`.
@@ -49,10 +49,9 @@ framer-motion does **NOT** auto-compensate for a plain-CSS-transformed ancestor.
 
 `src/app/page.tsx` (`Home`) is the single orchestrator. It owns all modal state, computes orbital positions, and decides mobile vs desktop:
 
-- **Both layouts share one tree:** `<Stage>` holds `<WorkDoors/>`, the stickers and `<CardStack/>`. The name, doors and cards exist once and CSS arranges them; only the sticker layer differs.
-- **Desktop:** `<DesktopStickers/>`, with the Stage's transform applied.
-- **Phones:** `<PocketPoster/>` before the deck and `<PocketPile/>` after it. `Stage.module.css` drops the transform and the children flow down the page.
-- `useLayout()` picks the sticker layer. The server renders the phone one (hidden by CSS on wide screens), so a phone's first paint is already right. Don't size anything shared from `isMobile` in JS, or that flash comes back.
+- **Desktop:** `<Stage>` holds `<WorkDoors/>`, `<DesktopStickers/>` and `<CardStack/>`, all scaled together.
+- **Phones** (`PHONE_QUERY`): `<PocketHome/>`, then the same `<WorkDoors/>` as two plain words at the foot of the page. `Stage.module.css` drops the transform and the children flow.
+- `useLayout()` says which to render. The server sends both the phone homepage and the card deck, and CSS hides the wrong one, so the first paint is already right and search engines get all the text. Don't size anything shared from `isMobile` in JS, or that flash comes back.
 - **Modals are siblings of `<main>`, OUTSIDE the Stage** — so they render at true viewport scale and are unaffected by the board transform.
 
 ### Orbital layout + collision resolution
@@ -65,11 +64,14 @@ In `page.tsx`, the `{ positions, bbox }` `useMemo` is the layout brain: it place
 
 ### The phone homepage
 
-`src/components/pocket/`: a poster (name, Rohan, the work doors, who-he-is stickers), the card deck, then a pile of everything else. Nothing is pinned over it.
+`src/components/pocket/`: one thing at a time on empty paper. Each step is one object, its name, one line and one button. An earlier version put the whole board on a phone and was rejected as crowded, so before adding anything, take something away.
 
-- **Placement is all CSS** (`Pocket.module.css`): each sticker's middle in percent, tilt and size. `--k`, `--poster-h`, `--name`, `--figure-h` and `--door` in `globals.css` size the poster and are shared by the header, the doors and the stickers. The poster is measured in `svh` so both doors clear the browser's bars.
-- **Gestures** (`PocketSticker.tsx`, rules in `gesture.ts`): vertical swipes always scroll. Holding a sticker, or pulling it sideways, peels it off, and it stays where it is dropped. Stickers that leave the page are real links.
-- Labels, links and icons are in `data/stickers.ts`, shared with the desktop board. The art comes from the same files (`EmailArt`, `WheelArt` and so on in `stickers/specialized/`). A new sticker needs a place in both layouts.
+- **Steps** are in `steps.tsx` (`STEPS`), and the menu is built from the same list. Art is shared with the desktop stickers (`EmailArt`, `FolderArt`, `WheelArt`).
+- **Two actions, kept apart:** the solid button (or tapping the object) opens what is shown; `back / next` in the row below, a swipe or the arrow keys change step.
+- **Place** (`step.ts`) lives in `sessionStorage`, never in the history: coming back from a page lands on the step you left, and one Back leaves the site. `HOLD_PAINT` in `PocketHome.tsx` keeps step 1 from flashing first.
+- **My story** is the card deck's copy (`data/cards.ts`) as one page. It and the menu use `Takeover` with `keepMounted`, so their text and links are in the page while closed.
+- Type is in rem times `--pocket-u` (`globals.css`), which grows it on tablets. If large text doesn't fit, the page scrolls.
+- Links to other places are in `data/links.ts`, shared with the desktop board.
 
 ### Stickers
 

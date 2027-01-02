@@ -11,8 +11,8 @@ const subscribe = (cb: () => void) => {
 
 /**
  * Which homepage to mount: the wide board or the phone one. The server can't
- * know, so it sends the phone's stickers (CSS hides them on a wide screen, and
- * the board's own stickers are invisible until React runs anyway).
+ * know, so its HTML has the phone page and the card deck, and CSS hides the
+ * wrong one until React runs.
  */
 export function useLayout(): 'wide' | 'phone' | 'server' {
   return useSyncExternalStore(

@@ -7,6 +7,8 @@ interface TakeoverProps {
   onClose: () => void;
   labelledBy: string;
   className?: string;
+  /** Stay in the DOM, hidden, while closed: for words and links that search engines should find. */
+  keepMounted?: boolean;
   children: React.ReactNode;
 }
 
@@ -17,7 +19,7 @@ interface TakeoverProps {
  * it sits at true viewport scale. The first element marked data-autofocus (or
  * the first focusable) gets focus on open.
  */
-export function Takeover({ open, onClose, labelledBy, className, children }: TakeoverProps) {
+export function Takeover({ open, onClose, labelledBy, className, keepMounted = false, children }: TakeoverProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -63,14 +65,15 @@ export function Takeover({ open, onClose, labelledBy, className, children }: Tak
     [onClose]
   );
 
-  if (!open) return null;
+  if (!open && !keepMounted) return null;
 
   return (
     <div
       ref={overlayRef}
       className={className}
       role="dialog"
-      aria-modal="true"
+      hidden={!open}
+      aria-modal={open ? true : undefined}
       aria-labelledby={labelledBy}
       onKeyDown={handleKeyDown}
     >

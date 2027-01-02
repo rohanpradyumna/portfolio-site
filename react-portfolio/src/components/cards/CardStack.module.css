@@ -1,13 +1,6 @@
 .container {
-  position: absolute;
-  top: var(--deck-y);
-  left: 50%;
-  z-index: 500;
-  width: 440px;
-  height: 320px;
-  min-height: 300px;
-  transform: translate(-50%, -50%);
-  /* Sideways drags turn the deck, vertical ones still scroll the page on phones. */
+  position: relative;
+  /* Sideways drags turn the deck; vertical ones are the browser's. */
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -32,9 +25,6 @@
   position: relative;
   display: flex;
   box-sizing: border-box;
-  min-height: 300px;
-  padding: 28px 30px 26px;
-  border-radius: 18px;
   background: #1a1a1a;
   color: #f5f2e8;
   transform-origin: 50% 100%;
@@ -126,7 +116,6 @@
   grid-area: 1 / 1;
   z-index: 300;
   box-sizing: border-box;
-  padding: 28px 30px 26px;
   pointer-events: none;
 }
 
@@ -149,44 +138,5 @@
 @media (hover: hover) and (pointer: fine) {
   .press:hover:not(:active) {
     background: rgba(245, 242, 232, 0.1);
-  }
-}
-
-/* On phones the deck is in the flow, so the page makes room for the tallest
-   card, and the controls move to the foot of it, within a thumb's reach. */
-@media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
-  .container {
-    position: relative;
-    top: auto;
-    left: auto;
-    width: min(100vw - 32px, 440px);
-    height: auto;
-    min-height: 0;
-    margin: 32px auto 0;
-    transform: none;
-  }
-
-  .deck {
-    position: relative;
-    top: auto;
-    left: auto;
-    transform: none;
-  }
-
-  .card {
-    min-height: 0;
-    padding: 24px 22px 14px;
-    border-radius: 16px;
-  }
-
-  .controls {
-    align-self: end;
-    padding: 0 22px 14px;
-  }
-
-  .chrome {
-    order: 1;
-    justify-content: space-between;
-    margin: 14px -8px 0;
   }
 }

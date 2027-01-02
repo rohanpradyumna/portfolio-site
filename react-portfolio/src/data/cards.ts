@@ -8,7 +8,6 @@ export const CARDS: Card[] = [
   },
   {
     kind: 'bullets',
-    id: 'what-i-do',
     title: 'what I do',
     items: [
       'PM at Yottaflex, building YottaBuilder: AI for the boring parts of dev',
@@ -19,7 +18,6 @@ export const CARDS: Card[] = [
   },
   {
     kind: 'bullets',
-    id: 'how-i-got-here',
     title: 'how I got here',
     items: [
       'Founded Intripid: AI travel app, 15K users, Antler-backed',
