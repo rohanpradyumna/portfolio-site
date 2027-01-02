@@ -17,6 +17,8 @@
 // Without the key, the secret or the database the feature reports itself as
 // off and never calls the model.
 
+import { SITE_URL } from '@/data/site';
+
 export interface ModelPrice {
   /** USD per million prompt tokens. */
   inputPerMTok: number;
@@ -133,7 +135,7 @@ export function readConfig(env: Env = process.env, buildNodeEnv: string | undefi
     dailyBudgetMicroUsd: Math.round(positiveNumber(env.COUNCIL_DAILY_BUDGET_USD, DEFAULT_DAILY_BUDGET_USD) * 1_000_000),
     devUnlimited: isDevUnlimited(env, buildNodeEnv),
     secureCookies: env.NODE_ENV === 'production',
-    siteUrl: env.COUNCIL_SITE_URL?.trim() || 'https://rohanpradyumna.vercel.app',
+    siteUrl: env.COUNCIL_SITE_URL?.trim() || SITE_URL,
   };
 }
 

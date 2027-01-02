@@ -1,8 +1,7 @@
 import type { MetadataRoute } from 'next';
 import fs from 'node:fs';
 import path from 'node:path';
-
-const BASE_URL = 'https://rohanpradyumna.vercel.app';
+import { SITE_URL } from '@/data/site';
 
 interface PostIndexEntry {
   slug: string;
@@ -25,31 +24,31 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     {
-      url: BASE_URL,
+      url: SITE_URL,
       lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 1,
     },
     ...['/experience', '/projects'].map((path) => ({
-      url: `${BASE_URL}${path}`,
+      url: `${SITE_URL}${path}`,
       lastModified: new Date(),
       changeFrequency: 'monthly' as const,
       priority: 0.9,
     })),
     {
-      url: `${BASE_URL}/blog.html`,
+      url: `${SITE_URL}/blog.html`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.8,
     },
     {
-      url: `${BASE_URL}/council`,
+      url: `${SITE_URL}/council`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.7,
     },
     ...posts.map((p) => ({
-      url: `${BASE_URL}/blog/${p.slug}`,
+      url: `${SITE_URL}/blog/${p.slug}`,
       lastModified: new Date(p.date),
       changeFrequency: 'monthly' as const,
       priority: 0.6,

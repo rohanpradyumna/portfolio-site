@@ -1,8 +1,8 @@
-# rohanpradyumna.vercel.app
+# rohanpradyumna.com
 
 An interactive sticker-board portfolio. Drag stickers around, swipe through cards, tap things to hear sounds, read the blog.
 
-**Live:** https://rohanpradyumna.vercel.app
+**Live:** https://rohanpradyumna.com
 
 ## Stack
 

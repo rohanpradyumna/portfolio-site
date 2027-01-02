@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { SITE_HOST } from "@/data/site";
 import { formatDate, getPost } from "@/lib/posts";
 
 export const alt = "Rohan Pradyumna, writing";
@@ -174,7 +175,7 @@ export default async function Image({
         >
           <div style={{ display: "flex" }}>{date}</div>
           <div style={{ display: "flex", color: ACCENT }}>
-            rohanpradyumna.vercel.app
+            {SITE_HOST}
           </div>
         </div>
       </div>

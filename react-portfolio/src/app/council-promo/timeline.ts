@@ -1,5 +1,6 @@
 import { COUNCIL_COPY } from '@/data/council/copy';
 import { STARTERS } from '@/data/council/starters';
+import { SITE_HOST } from '@/data/site';
 import SCRIPT from './script.json';
 import { INTRO_UI } from '@/components/council/intro/constants';
 import { LAST_STEP, MEMBER_COUNT } from '@/components/council/intro/sequence';
@@ -627,7 +628,7 @@ function createFilm(format: FormatId) {
     title: INTRO_UI.cardName,
     /** The promise, a sentence at a time. */
     promise: COUNCIL_COPY.promise.match(/[^.]+\./g)?.map((sentence) => sentence.trim()) ?? [COUNCIL_COPY.promise],
-    host: 'rohanpradyumna.vercel.app',
+    host: SITE_HOST,
     path: '/council',
     small: COUNCIL_COPY.scene.disclosure,
     /** Width of the entry sticker. */
