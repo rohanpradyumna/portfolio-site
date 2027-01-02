@@ -819,6 +819,14 @@
   }
 }
 
+@media (pointer: coarse) {
+  .slot::before {
+    content: '';
+    position: absolute;
+    inset: 0 min(0px, (100% - 44px) / 2);
+  }
+}
+
 /* Drawn small, still a full target under a thumb. */
 @media (max-height: 500px) and (max-width: 1024px) {
   .iconButton,
@@ -826,6 +834,11 @@
   .cue,
   .cue[data-final] {
     min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Centered in a shorter bar, they would poke out of the top of the screen. */
+  .topBar {
     min-height: 44px;
   }
 

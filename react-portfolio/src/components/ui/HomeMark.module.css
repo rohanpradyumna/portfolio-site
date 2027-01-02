@@ -61,7 +61,7 @@
   .mark::after {
     content: '';
     position: absolute;
-    inset: -8px -10px;
+    inset: min(-8px, (100% - 44px) / 2) -10px;
   }
 }
 

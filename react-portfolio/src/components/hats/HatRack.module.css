@@ -660,9 +660,16 @@
 
   /* All five hats across, no hidden choice off the edge. */
   .rail {
+    flex-wrap: wrap;
     padding: 0;
     gap: 2px;
   }
+
+  /* Only the name decides when a hat needs a second row, and it may lean into the gaps. */
+  .slot {
+    min-width: min-content;
+  }
+
 
   .hatButton {
     max-width: none;
@@ -675,6 +682,7 @@
   .hatArt svg {
     width: 60px;
     height: auto;
+    margin-inline: -8px;
   }
 
   .bar {
@@ -682,7 +690,8 @@
   }
 
   .hatLabel {
-    margin-top: 12px;
+    max-width: none;
+    margin: 12px -1px 0;
     font-size: 11px;
   }
 
@@ -710,6 +719,13 @@
 
   .cardTitle {
     font-size: 32px;
+  }
+}
+
+/* The narrowest phones: "Consulting" only fits by leaning into the gaps beside it. */
+@media (max-width: 359px) {
+  .hatLabel {
+    margin-inline: -6px;
   }
 }
 

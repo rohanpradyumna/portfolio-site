@@ -163,6 +163,8 @@ export function Sticker({
 
   // Handle tap/click - only fires if not dragging
   const handleTap = (event: MouseEvent | TouchEvent | PointerEvent) => {
+    // framer-motion turns Enter into a made-up press, and onKeyDown has already acted on it.
+    if (!event.isTrusted) return;
     if (!hasMoved.current) {
       playTapSound();
       triggerHaptic(10);
@@ -209,6 +211,9 @@ export function Sticker({
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
+          // Holding the key down is still one press.
+          if (e.repeat) return;
+          playTapSound();
           onClick?.(e as unknown as React.PointerEvent);
         }
       }}

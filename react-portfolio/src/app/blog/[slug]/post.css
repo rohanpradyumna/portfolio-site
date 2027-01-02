@@ -91,10 +91,10 @@
   font-weight: 500;
   text-transform: lowercase;
 }
-.postTag.ai { background: var(--accent-orange-soft); color: var(--accent-orange); }
-.postTag.startups { background: var(--accent-blue-soft); color: var(--accent-blue); }
-.postTag.philosophy { background: rgba(74, 139, 84, 0.15); color: var(--accent-green); }
-.postTag.life { background: rgba(230, 179, 42, 0.25); color: #9a7a0a; }
+.postTag.ai { background: var(--accent-orange-soft); color: #a83a20; }
+.postTag.startups { background: var(--accent-blue-soft); color: #1f56b8; }
+.postTag.philosophy { background: rgba(74, 139, 84, 0.15); color: #2f6b39; }
+.postTag.life { background: rgba(230, 179, 42, 0.25); color: #725a06; }
 
 .postTitle {
   font-family: var(--font-serif);
@@ -238,14 +238,14 @@
      status bar goes to the top, and the mark leaves with the page instead of
      sitting on the words. */
   .postScroll { position: relative; inset: auto; overflow: visible; }
-  .postBrand { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); gap: 6px; }
+  .postBrand { position: relative; top: auto; left: auto; width: fit-content; min-height: 56px; padding: max(16px, env(safe-area-inset-top)) 0 0 max(16px, env(safe-area-inset-left)); gap: 6px; }
   .postBrand .name { font-size: 28px; line-height: 1; }
   .postBrand .dot { width: 5px; height: 5px; }
   .postBrand .sub { display: none; }
-  .postContentWrap { padding: 72px max(20px, env(safe-area-inset-right)) 64px max(20px, env(safe-area-inset-left)); }
+  .postContentWrap { padding: 16px max(20px, env(safe-area-inset-right)) 64px max(20px, env(safe-area-inset-left)); }
   .backLink { font-size: 13px; }
   .postHeader { margin-bottom: 28px; }
-  .postTitle { font-size: 36px; line-height: 1.08; letter-spacing: -0.01em; text-wrap: balance; }
+  .postTitle { overflow-wrap: break-word; font-size: 36px; line-height: 1.08; letter-spacing: -0.01em; text-wrap: balance; }
   .postMeta { font-size: 13px; }
   .listenButton { min-height: 44px; padding-inline: 16px 18px; font-size: 13px; }
   .postBody { font-size: 17px; line-height: 1.62; }
@@ -261,7 +261,7 @@
 /* Touch: 44px hit areas with no visual change. Vertical padding on an inline
    link grows its hit box without moving the line box, so prose keeps its rhythm. */
 @media (pointer: coarse) {
-  .postBrand a::after { content: ""; position: absolute; inset: -8px -10px; }
+  .postBrand a::after { content: ""; position: absolute; inset: min(-8px, (100% - 44px) / 2) -10px; }
   .backLink { padding-block: 14px; margin-block: -14px 6px; }
   .postBody a { position: relative; padding-block: 14px; }
   /* A list of links (a post's sources) is a stack of tap targets: give each row 44px. */

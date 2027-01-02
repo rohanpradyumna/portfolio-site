@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SEAT_BRIEFS } from '@/data/council/briefs';
 import { SEATS } from '@/data/council/seats';
 import { CouncilConfig, costMicroUsd, estimateTokens, readConfig } from './config';
@@ -105,7 +105,8 @@ function deps(provider: ModelProvider | null, over: Partial<EngineDeps> = {}): E
     content: { seats: SEATS, briefs: SEAT_BRIEFS },
     starterIds: ['admire-without-respect'],
     now: () => clock,
-    timeouts: { firstTokenMs: 60, totalMs: 200 },
+    // Far longer than any test takes. The timeout tests set their own, on a pretend clock.
+    timeouts: { firstTokenMs: 30_000, totalMs: 60_000 },
     log: (event, detail) => logs.push({ event, detail }),
     ...over,
   };
@@ -723,12 +724,23 @@ describe('unusable output', () => {
 });
 
 describe('timeouts', () => {
+  // On a pretend clock, so a busy computer can't change what runs out first.
+  const SHORT = { timeouts: { firstTokenMs: 60, totalMs: 200 } };
+  beforeEach(() => void vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }));
+  afterEach(() => void vi.useRealTimers());
+  const until = async (ready: () => boolean) => {
+    while (!ready()) await new Promise((resolve) => setImmediate(resolve));
+  };
+
   it('gives up when no first token arrives and aborts upstream; the thread is given back', async () => {
     const provider = scripted({ steps: [{ hang: true }], accepted: false });
-    const d = deps(provider);
-    const started = Date.now();
-    const reply = await send(d, { action: 'open', question: QUESTION });
-    expect(Date.now() - started).toBeLessThan(180);
+    const d = deps(provider, SHORT);
+    const pending = send(d, { action: 'open', question: QUESTION });
+    await until(() => provider.pulled[0] === 1);
+    await vi.advanceTimersByTimeAsync(59);
+    expect(provider.calls[0].signal.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    const reply = await pending;
     expect(types(reply)).toEqual(['session', 'error']);
     expect(errorOf(reply)).toEqual({ type: 'error', code: 'timeout', message: expect.any(String), retryable: true, exchangesLeft: 2, visitorLeft: 4 });
     expect(provider.calls[0].signal.aborted).toBe(true);
@@ -738,8 +750,11 @@ describe('timeouts', () => {
 
   it('charges the daily allowance for a timeout the provider had already accepted (and may bill)', async () => {
     const provider = scripted({ steps: [{ hang: true }], accepted: true });
-    const d = deps(provider);
-    const reply = await send(d, { action: 'open', question: QUESTION });
+    const d = deps(provider, SHORT);
+    const pending = send(d, { action: 'open', question: QUESTION });
+    await until(() => provider.pulled[0] === 1);
+    await vi.advanceTimersByTimeAsync(60);
+    const reply = await pending;
     expect(errorOf(reply)).toMatchObject({ code: 'timeout', retryable: true, exchangesLeft: 2, visitorLeft: 3 });
     const [row] = [...store.rows.values()];
     expect(row.status).toBe('released');
@@ -748,8 +763,13 @@ describe('timeouts', () => {
 
   it('enforces the overall deadline mid-stream: partial text stays, the generation is charged', async () => {
     const provider = scripted({ steps: ['@@SEAT stoic\nThe start of a reply', { hang: true }] });
-    const d = deps(provider);
-    const reply = await send(d, { action: 'open', question: QUESTION, seatIds: ['stoic'] });
+    const d = deps(provider, SHORT);
+    const pending = send(d, { action: 'open', question: QUESTION, seatIds: ['stoic'] });
+    await until(() => provider.pulled[0] === 2);
+    await vi.advanceTimersByTimeAsync(199);
+    expect(provider.calls[0].signal.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    const reply = await pending;
     expect(types(reply)).toEqual(['session', 'turn_start', 'delta', 'error']);
     expect(errorOf(reply)).toMatchObject({ code: 'timeout', retryable: false, exchangesLeft: 1, visitorLeft: 3 });
     expect(provider.calls[0].signal.aborted).toBe(true);
@@ -757,9 +777,11 @@ describe('timeouts', () => {
   });
 
   it('times out even if the provider ignores the abort signal', async () => {
+    let listening = false;
     const deaf: ModelProvider = {
       stream: () => ({
         chunks: (async function* () {
+          listening = true;
           await new Promise(() => {});
           yield 'never';
         })(),
@@ -767,7 +789,10 @@ describe('timeouts', () => {
         accepted: () => true,
       }),
     };
-    const reply = await send(deps(deaf), { action: 'open', question: QUESTION });
+    const pending = send(deps(deaf, SHORT), { action: 'open', question: QUESTION });
+    await until(() => listening);
+    await vi.advanceTimersByTimeAsync(60);
+    const reply = await pending;
     expect(errorOf(reply)?.code).toBe('timeout');
   });
 });
@@ -785,10 +810,9 @@ describe('client disconnect', () => {
     while (!received.includes('"delta"')) received += decoder.decode((await reader.read()).value);
     expect(provider.calls[0].signal.aborted).toBe(false);
 
-    const left = Date.now();
     client.abort();
+    // Promptly: waiting for the timeouts above instead would outlast this test.
     await settled;
-    expect(Date.now() - left).toBeLessThan(100);
     expect(provider.calls[0].signal.aborted).toBe(true);
 
     const [row] = [...store.rows.values()];

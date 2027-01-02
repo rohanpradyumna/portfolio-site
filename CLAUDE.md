@@ -20,9 +20,10 @@ npm run start    # serve production build
 npm run lint     # eslint (flat config: core-web-vitals + typescript)
 npx tsc --noEmit # typecheck
 npm test         # vitest: pure logic only (council, phone steps)
+npm run test:e2e # build, then Playwright: the site on phones, in Chromium and WebKit (e2e/)
 ```
 
-The unit tests cover pure logic; nothing renders. Verify anything visual in a browser (often via the Playwright MCP tools), alongside `tsc --noEmit`.
+The unit tests cover pure logic; the browser tests in `e2e/` cover what a phone visitor can do, and check every page's layout, text at 200% and accessibility. A new page goes in `PAGES` in `e2e/support.ts`. The Council is always mocked there: never let a test reach the real API. Still verify anything visual in a browser (often via the Playwright MCP tools), alongside `tsc --noEmit`.
 
 Deploy is manual, run from the **repo root** (not `react-portfolio/`): `vercel --prod --yes`. The linked Vercel project's Root Directory setting is `react-portfolio`, so invoking the CLI from inside that folder doubles the path and fails ("...react-portfolio/react-portfolio does not exist"). The `.vercel` project link lives at the repo root for this reason. Do this only when explicitly asked.
 
