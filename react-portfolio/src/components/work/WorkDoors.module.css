@@ -92,7 +92,9 @@
 
 /* Phones: two plain words at the foot of the page. */
 @media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
+  /* Side by side, until the reader's text is too big for that. */
   .doors {
+    flex-wrap: wrap;
     gap: 0;
     padding: 0 max(24px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
   }

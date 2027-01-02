@@ -18,8 +18,8 @@ export const INTRO_UI = {
   cueAssembly: 'all six, together',
   cueLimit: 'the one rule',
   cueInvite: 'your turn',
-  /** The cue's spoken label. It is a button: pressing it scrolls one step. */
-  cueLabel: (name: string) => `Keep scrolling, or press to continue. Next: ${name}`,
+  /** Only read aloud, after what the cue shows. It is a button: pressing it scrolls one step. */
+  cuePress: ', or press to continue',
   soundOn: 'Sound is on. Turn it off',
   soundOff: 'Sound is off. Turn it on',
   lineupLabel: 'The six members',

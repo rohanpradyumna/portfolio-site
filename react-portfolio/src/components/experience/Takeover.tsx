@@ -48,9 +48,12 @@ export function Takeover({ open, onClose, labelledBy, className, keepMounted = f
       }
       if (e.key !== 'Tab' || !overlayRef.current) return;
 
-      const focusable = overlayRef.current.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      );
+      // Only what can take the focus now: a hidden control at either end would let Tab out.
+      const focusable = [
+        ...overlayRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ),
+      ].filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
       if (focusable.length === 0) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];

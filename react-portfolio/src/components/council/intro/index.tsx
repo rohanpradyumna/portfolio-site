@@ -489,9 +489,12 @@ export function CouncilIntro({ onDone, exit = 'handoff', replay = false, startSt
     if (replay) void animate(backdropOpacity, 1, { duration: 0.22, ease: EASE_OUT }).then(() => setPapered(true));
     const open = setTimeout(
       () => {
-        visit(first);
-        reachedRef.current = first;
-        setReached(first);
+        // Unless they have pressed on already, and the sequence is past its first step.
+        if (clampStep(target.get()) === first) {
+          visit(first);
+          reachedRef.current = first;
+          setReached(first);
+        }
         settleActivity();
         if (first === 0 && !reducedRef.current) animate(entrance, 1, SPRINGS.entrance);
         else arriveRef.current(first, 'quiet', true, 0);
@@ -870,7 +873,6 @@ function ScrollCue({ buttonRef, fraction, upNext, onPress }: ScrollCueProps) {
         type="button"
         className={styles.cue}
         data-final={final || undefined}
-        aria-label={final ? undefined : INTRO_UI.cueLabel(upNext.name)}
         style={{ '--seat-accent': upNext?.accent ?? 'var(--ink-secondary)' } as CSSProperties}
         onClick={onPress}
       >
@@ -894,6 +896,7 @@ function ScrollCue({ buttonRef, fraction, upNext, onPress }: ScrollCueProps) {
                 ·
               </span>
               <span className={styles.cueNext}>{INTRO_UI.cueNext(upNext.name)}</span>
+              <span className={styles.srOnly}>{INTRO_UI.cuePress}</span>
             </span>
           </>
         )}

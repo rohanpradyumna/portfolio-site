@@ -91,6 +91,7 @@
 
 .githubUrl {
   margin-top: 2px;
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: 13px;
   color: var(--card-ink-secondary);

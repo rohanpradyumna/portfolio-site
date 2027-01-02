@@ -218,10 +218,12 @@ export function createPerformer() {
         tamped = false;
         set({ tampKg: 15 });
       }
-      if (t < GAUGE || run.live !== null) {
+      // A shot they have already stopped is theirs, even while the last drips fall.
+      const stopped = run.live !== null && run.stopSec !== Infinity;
+      if (t < GAUGE || (run.live !== null && !stopped)) {
         pulled = t >= GAUGE;
         book();
-      }
+      } else if (stopped) set({ live: null });
     },
     grind(g: Grind) {
       set({ grind: g });

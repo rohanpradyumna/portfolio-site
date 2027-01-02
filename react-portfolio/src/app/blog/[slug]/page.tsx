@@ -62,7 +62,9 @@ export default async function BlogPostPage({
   if (!post) notFound();
 
   const next = nextPost(await getPostList(), slug);
-  const html = await marked.parse(post.body, { gfm: true, breaks: true });
+  const html = (await marked.parse(post.body, { gfm: true, breaks: true }))
+    // Long code slides sideways in its own box, so the keyboard has to be able to reach it.
+    .replaceAll("<pre>", '<pre tabindex="0">');
   const words = post.body
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/\]\([^)]*\)/g, " ")

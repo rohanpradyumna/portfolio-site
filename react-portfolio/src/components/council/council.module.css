@@ -234,10 +234,17 @@
   border-radius: calc(2 * var(--u));
 }
 
+/* --u drops below 1 on a short screen, so a thumb's 44px is spelled out. */
 @media (pointer: coarse) {
   .footer a,
   .footerButton {
-    min-height: calc(44 * var(--u));
+    min-height: max(calc(44 * var(--u)), 44px);
+  }
+
+  .brand::after {
+    content: '';
+    position: absolute;
+    inset: min(-8px, (100% - 44px) / 2) -10px;
   }
 }
 
@@ -2084,6 +2091,57 @@
   text-wrap: balance;
 }
 
+/* Under a thumb. Some of these are drawn smaller, and their hit area is not. */
+@media (pointer: coarse) {
+  .inkButton,
+  .paperButton,
+  .textButton,
+  .readingToggle,
+  .stop,
+  .suggestionChip {
+    min-height: max(calc(44 * var(--u)), 44px);
+  }
+
+  .starter {
+    min-height: max(calc(52 * var(--u)), 44px);
+  }
+
+  .primary,
+  .pick {
+    min-height: max(calc(46 * var(--u)), 44px);
+  }
+
+  .iconButton {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .seat {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Mostly upwards: the question right below it would take the rest. */
+  .cardGhost::before {
+    inset: min(calc(-6 * var(--u)), (100% - 44px) / 2 - 8px) 0 min(calc(-6 * var(--u)), (100% - 44px) / 2);
+  }
+
+  .cardLink {
+    padding-block: 15px;
+    margin-block: -15px;
+  }
+
+  .recipientClear::before {
+    inset: min(calc(-12 * var(--u)), (100% - 44px) / 2);
+  }
+
+  .prose .backLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Narrower desktops: a shallower arc, all six seats above the card
    --------------------------------------------------------------------------- */
@@ -2135,7 +2193,37 @@
   }
 
   .hero {
-    padding-top: calc(calc(54 * var(--u)) + env(safe-area-inset-top));
+    padding-top: calc(calc(26 * var(--u)) + env(safe-area-inset-top));
+  }
+
+  /* Room for the name above, set in its size, so the title stays clear of it
+     however big the reader makes their text. */
+  .hero::before {
+    content: '\00a0';
+    display: block;
+    font-size: max(calc(28 * var(--u)), 14px);
+    line-height: 1;
+  }
+
+  /* These break across lines only when big text leaves them no choice. */
+  .recipientChip,
+  .paperButton,
+  .cardLink {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .paperButton,
+  .textButton {
+    flex: 0 1 auto;
+  }
+
+  .recipient {
+    min-width: 0;
+  }
+
+  .cardLink {
+    display: inline-block;
   }
 
   .intro {
@@ -2173,9 +2261,9 @@
   }
 
   .seats[data-arrangement='arc'] .seatRow {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    justify-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: calc(16 * var(--u)) calc(4 * var(--u));
     width: min(calc(400 * var(--u)), 100%);
     height: auto;
@@ -2186,7 +2274,15 @@
     position: relative;
     left: auto;
     top: auto;
+    /* A third each, and fewer to a row once big text makes a name wider than that. */
+    flex: 0 0 calc((100% - 8.5 * var(--u)) / 3);
+    min-width: min-content;
     padding: 0 calc(4 * var(--u));
+  }
+
+  /* A long name may lean a little into the gap on either side. */
+  .seats[data-arrangement='arc'] .seatTag {
+    margin-inline: calc(-14 * var(--u));
   }
 
   .seats[data-arrangement='arc'] .peek {

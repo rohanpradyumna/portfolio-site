@@ -395,6 +395,11 @@
     padding-top: 28px;
   }
 
+  .title,
+  .company {
+    overflow-wrap: anywhere;
+  }
+
   .title {
     font-size: 52px;
   }
@@ -411,9 +416,15 @@
   /* All four on one row, down to the monogram and the name: the stories right
      below carry the role and the dates. */
   .badges {
+    display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     margin-top: 16px;
     border-top-width: 5px;
+  }
+
+  .hang {
+    flex: 1 1 0;
   }
 
   .hang:nth-child(odd) {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'framer-motion';
 import { MenuButton } from '@/components/menu/MenuButton';
@@ -25,10 +25,11 @@ const away = { x: '-115%', rotate: -12, opacity: 1, scale: 1 };
 const under = { x: 0, rotate: 0, opacity: 0, scale: 0.88 };
 const slide = {
   enter: (dir: number) => (dir > 0 ? under : away),
-  rest: { x: 0, rotate: 0, opacity: 1, scale: 1 },
+  // Said out loud: a step called back while it was still leaving would stay deaf to taps.
+  rest: { x: 0, rotate: 0, opacity: 1, scale: 1, pointerEvents: 'auto' as const },
   exit: (dir: number) => ({ ...(dir > 0 ? away : under), pointerEvents: 'none' as const }),
 };
-const fade = { enter: { opacity: 0 }, rest: { opacity: 1 }, exit: { opacity: 0, pointerEvents: 'none' as const } };
+const fade = { enter: { opacity: 0 }, rest: { opacity: 1, pointerEvents: 'auto' as const }, exit: { opacity: 0, pointerEvents: 'none' as const } };
 
 const SWIPE = 56;
 const FLICK = 400;
@@ -39,7 +40,12 @@ const HOLD_PAINT = `try{if(+sessionStorage.getItem('${STEP_KEY}'))document.curre
 
 /** The phone homepage: one thing on empty paper, and the way to the next. */
 export function PocketHome({ ready, brewing, covered, onOpen }: PocketHomeProps) {
-  const { at, dir, opened, go } = useStep(STEPS.length);
+  const { at, dir, opened, go: change } = useStep(STEPS.length);
+  const [moved, setMoved] = useState(false);
+  const go = (to: 1 | -1) => {
+    setMoved(true);
+    change(to);
+  };
   const still = useReducedMotion();
   const step = STEPS[at];
   const root = useRef<HTMLElement>(null);
@@ -97,15 +103,18 @@ export function PocketHome({ ready, brewing, covered, onOpen }: PocketHomeProps)
       <MenuButton pinned onClick={() => open('menu')} />
 
       <div className={styles.stage}>
-        {/* Keyed so landing on a later step swaps it in, rather than playing the move. */}
-        <AnimatePresence key={opened} initial={false} custom={dir}>
+        {/* Keyed so landing on a later step swaps it in, rather than playing the move.
+            The step itself says whether to play its entrance: with initial={false} up here,
+            framer never animates the first step again, and it came back invisible if you
+            returned to it while the others were still leaving. */}
+        <AnimatePresence key={opened} custom={dir}>
           <motion.div
             key={step.id}
             className={styles.step}
             data-step={step.id}
             custom={dir}
             variants={still ? fade : slide}
-            initial="enter"
+            initial={moved || at !== opened ? 'enter' : false}
             animate="rest"
             exit="exit"
             transition={still ? { duration: 0.15 } : { type: 'spring', visualDuration: 0.38, bounce: 0.1 }}
@@ -150,15 +159,19 @@ export function PocketHome({ ready, brewing, covered, onOpen }: PocketHomeProps)
       </div>
 
       <div className={styles.pager} role="group" aria-label="Steps">
-        <button type="button" className={styles.back} onClick={back} style={{ visibility: at ? 'visible' : 'hidden' }}>
-          <span aria-hidden="true">←</span> back
-        </button>
+        <div>
+          <button type="button" className={styles.back} onClick={back} style={{ visibility: at ? 'visible' : 'hidden' }}>
+            <span aria-hidden="true">←</span> back
+          </button>
+        </div>
         <span className={styles.count}>
           {at + 1} of {STEPS.length}
         </span>
-        <button type="button" ref={nextButton} className={styles.next} onClick={() => go(1)}>
-          {at === STEPS.length - 1 ? 'start over' : 'next'} <span aria-hidden="true">→</span>
-        </button>
+        <div>
+          <button type="button" ref={nextButton} className={styles.next} onClick={() => go(1)}>
+            {at === STEPS.length - 1 ? 'start over' : 'next'} <span aria-hidden="true">→</span>
+          </button>
+        </div>
       </div>
       <span className="sr-only" aria-live="polite">
         {at === opened ? '' : `${step.name}. ${step.line}`}
