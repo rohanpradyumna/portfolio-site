@@ -6,6 +6,7 @@ export const LINKS = {
   wheel: '/wheel',
   writing: '/blog.html',
   linkedin: 'https://www.linkedin.com/in/rohanpradyumna/',
+  github: 'https://github.com/rohanpradyumna',
   email: `mailto:${EMAIL}`,
 };
 

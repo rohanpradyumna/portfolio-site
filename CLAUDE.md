@@ -66,12 +66,21 @@ In `page.tsx`, the `{ positions, bbox }` `useMemo` is the layout brain: it place
 
 `src/components/pocket/`: one thing at a time on empty paper. Each step is one object, its name, one line and one button. An earlier version put the whole board on a phone and was rejected as crowded, so before adding anything, take something away.
 
-- **Steps** are in `steps.tsx` (`STEPS`), and the menu is built from the same list. Art is shared with the desktop stickers (`EmailArt`, `FolderArt`, `WheelArt`).
+- **Steps** are in `steps.tsx` (`STEPS`), and where they lead comes from the menu's list. Art is shared with the desktop stickers (`EmailArt`, `FolderArt`, `WheelArt`).
 - **Two actions, kept apart:** the solid button (or tapping the object) opens what is shown; `back / next` in the row below, a swipe or the arrow keys change step.
 - **Place** (`step.ts`) lives in `sessionStorage`, never in the history: coming back from a page lands on the step you left, and one Back leaves the site. `HOLD_PAINT` in `PocketHome.tsx` keeps step 1 from flashing first.
 - **My story** is the card deck's copy (`data/cards.ts`) as one page. It and the menu use `Takeover` with `keepMounted`, so their text and links are in the page while closed.
 - Type is in rem times `--pocket-u` (`globals.css`), which grows it on tablets. If large text doesn't fit, the page scrolls.
 - Links to other places are in `data/links.ts`, shared with the desktop board.
+
+### The phone menu
+
+`src/components/menu/`: the same small "Menu" in the top right of every page on phones, opening the same sheet. Desktops don't have it.
+
+- **The list** is `PLACES` in `data/menu.ts`. A new page is one line there, then `npx vitest run staticMenu -u` to write it into `public/blog.html`, which has its own copy (`npm test` fails while the two differ).
+- A new page adds `<SiteMenu pinned />`, or `<SiteMenu />` inside a header row. The homepage, the hat rack and the espresso film share the homepage's own sheet instead, which opens over them: the film holds still while it is up.
+- What opens over the homepage has an address for the other pages: `/#story`, `/#hats`, `/#brew`.
+- `useOverlayHistory` makes Back close a sheet rather than leave the page.
 
 ### Stickers
 
@@ -112,6 +121,8 @@ The coffee machine sticker opens `src/components/espresso/EspressoFilm.tsx`, a 1
 Posts are plain Markdown in `react-portfolio/public/posts/<slug>.md` with a YAML-ish frontmatter block (`title`, `slug`, `date`, `tags`, `excerpt`, `published`). To publish a new post: (1) add the `<slug>.md` file, and (2) add a matching entry to `public/posts/index.json` (the list `blog.html` reads).
 
 `/blog/:slug` is a **native Next.js route** at `src/app/blog/[slug]/page.tsx` — it parses the markdown with marked.js, generates per-post share cards via the colocated `opengraph-image.tsx`, and renders with the styles in `post.css`. The blog listing at `/blog.html` is still a static file in `public/`, in plain JavaScript with no libraries: keep it that way, phones feel it. The WRITING folder sticker's count badge is driven by a fetch of `index.json` in `page.tsx`, so the badge updates automatically when `index.json` grows.
+
+Every post ends with the next one (`nextPost` in `lib/posts.ts`: by date, and round to the newest after the oldest) and "Email me", so there is nothing to link by hand.
 
 The blog post page wraps its article in a `.postScroll` div (`position: fixed; inset: 0; overflow-y: auto`; plain page scroll on phones) so it scrolls independently of `globals.css`'s `overflow: hidden` on the body (which the sticker board needs).
 

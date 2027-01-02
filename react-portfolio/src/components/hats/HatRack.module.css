@@ -730,8 +730,8 @@
     gap: 20px;
     min-height: 40px;
     margin: 0 0 10px;
-    /* Beside the pinned mark. */
-    padding-left: 116px;
+    /* Between the pinned mark and the menu. */
+    padding: 0 76px 0 116px;
   }
 
   .title {

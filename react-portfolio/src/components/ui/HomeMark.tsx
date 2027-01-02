@@ -19,14 +19,14 @@ export function HomeMark({ onClick, href, pinned = false, className }: HomeMarkP
   const cls = [styles.mark, pinned ? styles.pinned : '', className ?? ''].filter(Boolean).join(' ');
   if (href) {
     return (
-      <Link href={href} className={cls} aria-label="rohan, back to the board">
+      <Link href={href} className={cls} aria-label="rohan, back home">
         <span className={styles.name}>rohan</span>
         <span className={styles.dot} aria-hidden="true" />
       </Link>
     );
   }
   return (
-    <button type="button" className={cls} onClick={onClick} aria-label="rohan, back to the board" data-autofocus>
+    <button type="button" className={cls} onClick={onClick} aria-label="rohan, back home" data-autofocus>
       <span className={styles.name}>rohan</span>
       <span className={styles.dot} aria-hidden="true" />
     </button>

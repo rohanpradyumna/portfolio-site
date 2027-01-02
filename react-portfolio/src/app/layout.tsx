@@ -33,12 +33,12 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   title: "Rohan Pradyumna | AI Product Manager & Consultant",
-  description: "Rohan Pradyumna is an AI product manager and consultant. Former founder of Intripid, now building YottaBuilder at Yottaflex.",
+  description: "Rohan Pradyumna is an AI product manager and consultant. Former founder of Intripid, now building YottaBuilder at YottaFlex.",
   keywords: ["AI product manager", "AI consultant", "product management", "AI", "portfolio"],
   authors: [{ name: "Rohan Pradyumna" }],
   openGraph: {
     title: "Rohan Pradyumna | AI Product Manager & Consultant",
-    description: "Rohan Pradyumna is an AI product manager and consultant. Former founder of Intripid, now building YottaBuilder at Yottaflex.",
+    description: "Rohan Pradyumna is an AI product manager and consultant. Former founder of Intripid, now building YottaBuilder at YottaFlex.",
     type: "website",
     locale: "en_US",
     url: "/",
@@ -55,7 +55,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Rohan Pradyumna | AI Product Manager & Consultant",
-    description: "Rohan Pradyumna is an AI product manager and consultant. Former founder of Intripid, now building YottaBuilder at Yottaflex.",
+    description: "Rohan Pradyumna is an AI product manager and consultant. Former founder of Intripid, now building YottaBuilder at YottaFlex.",
     images: ["/assets/og-card.jpg"],
   },
   icons: {
@@ -82,7 +82,7 @@ const personSchema = {
   jobTitle: "AI Product Manager",
   worksFor: {
     "@type": "Organization",
-    name: "Yottaflex",
+    name: "YottaFlex",
   },
   alumniOf: {
     "@type": "CollegeOrUniversity",
@@ -91,7 +91,7 @@ const personSchema = {
   email: "mailto:pradyumnarohan@gmail.com",
   sameAs: ["https://www.linkedin.com/in/rohanpradyumna/", "https://github.com/rohanpradyumna"],
   description:
-    "AI product manager and consultant. Founded Intripid (AI travel app, 15K users, Antler-backed). Now building YottaBuilder, an AI-powered SDLC platform, at Yottaflex.",
+    "AI product manager and consultant. Founded Intripid (AI travel app, 15K users, Antler-backed). Now building YottaBuilder, an AI-powered SDLC platform, at YottaFlex.",
   knowsAbout: [
     "Artificial Intelligence",
     "Product Management",

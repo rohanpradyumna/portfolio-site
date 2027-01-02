@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { NameTag } from '../base/NameTag';
 import { Sticker, StickerProps } from '../base/Sticker';
 import { useResponsive } from '@/hooks/useDimensions';
 import { HatArt } from '@/components/hats/portrait/RohanPortrait';
@@ -46,27 +47,7 @@ export function HatRackSticker(props: Omit<StickerProps, 'children'>) {
           <HatArt hat="entrepreneur" size={s(44)} />
         )}
         {hat({ right: '-8%', top: '30%', transform: 'rotate(12deg)' }, <HatArt hat="designer" size={s(46)} />)}
-        <div
-          style={{
-            position: 'absolute',
-            bottom: -2,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            background: 'var(--card-bg)',
-            color: 'var(--paper)',
-            fontFamily: 'var(--font-mono)',
-            fontSize: s(11),
-            fontWeight: 700,
-            lineHeight: 1.2,
-            padding: `${s(3)}px ${s(8)}px`,
-            borderRadius: s(4),
-            letterSpacing: '0.03em',
-            whiteSpace: 'nowrap',
-            border: '2px solid var(--paper)',
-          }}
-        >
-          WHAT YOU GET
-        </div>
+        <NameTag>WHAT YOU GET</NameTag>
       </div>
     </Sticker>
   );

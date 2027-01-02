@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Takeover } from '@/components/experience/Takeover';
+import { MenuButton } from '@/components/menu/MenuButton';
 import { HomeMark } from '@/components/ui/HomeMark';
 import { getAudioContext } from '@/hooks/useAudio';
 import { StoicQuote } from '@/types';
@@ -22,6 +23,9 @@ import styles from './EspressoFilm.module.css';
 interface EspressoFilmProps {
   open: boolean;
   onClose: () => void;
+  onMenu: () => void;
+  /** The menu is over it: hold the film, and leave the keys to the menu. */
+  covered: boolean;
   quote: StoicQuote | null;
   /** A new line of Stoic wisdom for the next cup. */
   onReplay?: () => void;
@@ -38,7 +42,7 @@ export function EspressoFilm(props: EspressoFilmProps) {
   return <Film {...props} />;
 }
 
-function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
+function Film({ onClose, onMenu, covered, quote, onReplay, onFail }: EspressoFilmProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -66,6 +70,10 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
   const dirty = useRef(true);
   const drag = useRef<{ id: number; x: number; y: number; az: number; el: number } | null>(null);
   const orbitGoal = useRef({ az: 0, el: 0 });
+  const coveredRef = useRef(covered);
+  useEffect(() => {
+    coveredRef.current = covered;
+  }, [covered]);
   const failRef = useRef(onFail);
   useEffect(() => {
     failRef.current = onFail;
@@ -241,6 +249,10 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
       if (!e) return;
       const dt = Math.min(0.1, (now - (last || now)) / 1000);
       last = now;
+      if (coveredRef.current) {
+        snd?.sync(e.frame, false);
+        return;
+      }
       if (playingRef.current) {
         slow = slow * 0.96 + dt * 0.04;
         if (slow > 1 / 38 && sharpness.current > 1 && now - lastDrop > 2500) {
@@ -469,6 +481,7 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
   };
 
   useEffect(() => {
+    if (covered) return;
     const onKey = (e: KeyboardEvent) => {
       // Takeover hears Escape only while focus is inside it, and pressing the canvas drops focus.
       if (e.key === 'Escape' && !hudRef.current?.parentElement?.contains(document.activeElement)) {
@@ -513,7 +526,7 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [next, onClose, performer, prev, seek, setPlay, toggle]);
+  }, [covered, next, onClose, performer, prev, seek, setPlay, toggle]);
 
   /* ---- Scrubbing ---- */
   const scrubTo = (clientX: number) => {
@@ -656,6 +669,7 @@ function Film({ onClose, quote, onReplay, onFail }: EspressoFilmProps) {
         ))}
 
         <div className={styles.corner} ref={cornerRef}>
+          <MenuButton onClick={onMenu} className={styles.menu} />
           {/* The stills of reduced motion have no sound to turn on. */}
           {!reduced && (
             <button type="button" className={styles.round} onClick={toggleSound} aria-label={muted ? UI.soundOn : UI.soundOff}>

@@ -3,18 +3,13 @@ import { CouncilEntryArt } from '@/components/council/portraits';
 import { EmailArt } from '@/components/stickers/specialized/EmailSticker';
 import { FolderArt } from '@/components/stickers/specialized/FolderSticker';
 import { WheelArt } from '@/components/stickers/specialized/WheelSticker';
-import { CONSULTING, LINKS } from '@/data/links';
+import { CONSULTING } from '@/data/links';
+import { PLACES, type MenuItem } from '@/data/menu';
 import { HatParade } from './HatParade';
 
-export type Opens = 'story' | 'hats' | 'espresso';
-
-export interface StepAction {
-  /** On the button. */
+export interface StepAction extends MenuItem {
+  /** On the button. The menu has its own word for the same place. */
   label: string;
-  /** In the menu. */
-  menu: string;
-  href?: string;
-  opens?: Opens;
 }
 
 export interface Step {
@@ -35,14 +30,14 @@ export const STEPS: Step[] = [
     line: 'An AI product manager.',
     // eslint-disable-next-line @next/next/no-img-element -- pre-sized webp, and the first thing painted
     art: <img src="/assets/rohan-casual-cut.webp" alt="" width={525} height={920} fetchPriority="high" draggable={false} />,
-    actions: [{ label: 'My story', menu: 'My story', opens: 'story' }],
+    actions: [{ label: 'My story', ...PLACES.story }],
   },
   {
     id: 'hats',
     name: 'A few hats',
     line: 'Pick one. See what you get.',
     art: <HatParade />,
-    actions: [{ label: 'Try one on', menu: 'Hats', opens: 'hats' }],
+    actions: [{ label: 'Try one on', ...PLACES.hats }],
   },
   {
     id: 'espresso',
@@ -50,28 +45,28 @@ export const STEPS: Step[] = [
     line: 'Bean to cup. You pull the shot.',
     // eslint-disable-next-line @next/next/no-img-element -- 21KB icon shared with the board
     art: <img src="/assets/icons/coffee-machine.png" alt="" width={512} height={512} draggable={false} />,
-    actions: [{ label: 'Brew one', menu: 'Espresso', opens: 'espresso' }],
+    actions: [{ label: 'Brew one', ...PLACES.espresso }],
   },
   {
     id: 'council',
     name: 'The Council',
     line: 'Bring a question. They rarely agree.',
     art: <CouncilEntryArt size={120} />,
-    actions: [{ label: 'Ask them', menu: 'The Council', href: LINKS.council }],
+    actions: [{ label: 'Ask them', ...PLACES.council }],
   },
   {
     id: 'wheel',
     name: 'Rabbit holes',
     line: 'A random topic, and a way to learn it.',
     art: <WheelArt />,
-    actions: [{ label: 'Find one', menu: 'Rabbit holes', href: LINKS.wheel }],
+    actions: [{ label: 'Find one', ...PLACES.wheel }],
   },
   {
     id: 'writing',
     name: 'Writing',
-    line: 'On building, startups and visa math.',
+    line: 'On AI, startups and visa math.',
     art: <FolderArt />,
-    actions: [{ label: 'Read', menu: 'Writing', href: LINKS.writing }],
+    actions: [{ label: 'Read', ...PLACES.writing }],
   },
   {
     id: 'hello',
@@ -79,8 +74,8 @@ export const STEPS: Step[] = [
     line: 'I actually reply.',
     art: <EmailArt />,
     actions: [
-      { label: 'Email me', menu: 'Email', href: LINKS.email },
-      { label: 'LinkedIn', menu: 'LinkedIn', href: LINKS.linkedin },
+      { label: 'Email me', ...PLACES.email },
+      { label: 'LinkedIn', ...PLACES.linkedin },
     ],
     aside: CONSULTING,
   },

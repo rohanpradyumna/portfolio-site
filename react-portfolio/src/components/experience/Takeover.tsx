@@ -41,6 +41,8 @@ export function Takeover({ open, onClose, labelledBy, className, keepMounted = f
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (e.key === 'Escape') {
+        // One press, one layer: whatever is underneath listens on the window.
+        e.stopPropagation();
         onClose();
         return;
       }

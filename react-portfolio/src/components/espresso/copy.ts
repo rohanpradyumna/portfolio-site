@@ -140,7 +140,7 @@ export const UI = {
   soundOff: 'Turn sound off',
   close: 'Close',
   replay: 'brew again',
-  back: 'back to the board',
+  back: 'Back home',
   loading: 'warming up the machine',
   dragHint: 'drag to look around',
   film: 'How an espresso is made',

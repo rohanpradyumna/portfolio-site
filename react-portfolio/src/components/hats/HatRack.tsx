@@ -10,6 +10,7 @@ import { useCanvasFit } from '@/hooks/useCanvasFit';
 import { HatId } from './portrait/hats';
 import { HatArt, RohanPortrait } from './portrait/RohanPortrait';
 import { Takeover } from '@/components/experience/Takeover';
+import { MenuButton } from '@/components/menu/MenuButton';
 import { HomeMark } from '@/components/ui/HomeMark';
 import styles from './HatRack.module.css';
 
@@ -89,6 +90,7 @@ const restTilt = (id: HatId) => (HAT_LIST.findIndex((h) => h.id === id) % 2 === 
 interface HatRackProps {
   open: boolean;
   onClose: () => void;
+  onMenu: () => void;
 }
 
 /** "What you get": put a hat on Rohan, the card shows what you get and the receipt. */
@@ -97,7 +99,7 @@ export function HatRack(props: HatRackProps) {
   return props.open ? <OpenRack {...props} /> : null;
 }
 
-function OpenRack({ open, onClose }: HatRackProps) {
+function OpenRack({ open, onClose, onMenu }: HatRackProps) {
   /** The hat the card describes. */
   const [hatId, setHatId] = useState<HatId | null>(null);
   /** The hat drawn on the head right now (empty while one is in the air). */
@@ -443,6 +445,7 @@ function OpenRack({ open, onClose }: HatRackProps) {
 
       {/* Outside the scrolling panel, so it stays put like the board's own header. */}
       <HomeMark pinned onClick={onClose} />
+      <MenuButton pinned onClick={onMenu} />
 
       <div ref={panelRef} className={`${styles.panel} ${carry ? styles.dragging : ''}`}>
         <div ref={innerRef} className={styles.inner}>

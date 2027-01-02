@@ -13,7 +13,7 @@ It's a problem, honestly.
 
 ## The Itch
 
-I remember the first time I shipped something that people actually used. It wasn't good — it was barely functional — but someone I'd never met was using it. They found value in something I made.
+I remember the first time I shipped something that people actually used. It wasn't good (it was barely functional), but someone I'd never met was using it. They found value in something I made.
 
 That feeling? Addictive.
 
@@ -23,14 +23,14 @@ Here's what I believe about building:
 
 - **Ship the ugly version.** Seriously. Do it. Stop overthinking.
 - **Your users' problems > your clever solution.** Always.
-- **Small steps compound into big things.** Gym, startups, life — it's all the same.
+- **Small steps compound into big things.** Gym, startups, life: it's all the same.
 - **Nobody cares how you built it, only that it works.**
 
 ## The Tension
 
 There's a constant tension between wanting to build *the right thing* and wanting to *build things right*. I've learned to lean toward the former. Perfection is the enemy of progress, and progress is what matters.
 
-> "We suffer more often in imagination than in reality." — Seneca
+> "We suffer more often in imagination than in reality." · Seneca
 
 This applies to shipping too. The fear of putting something out there is almost always worse than the reality of doing it.
 

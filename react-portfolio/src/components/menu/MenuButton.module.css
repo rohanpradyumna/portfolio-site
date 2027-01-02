@@ -1,0 +1,29 @@
+.button {
+  display: none;
+}
+
+@media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
+  .button {
+    display: block;
+    flex: none;
+    min-height: 48px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: var(--font-sans);
+    font-size: calc(1rem * var(--pocket-u));
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+
+  /* Level with the name on the left. */
+  .pinned {
+    position: absolute;
+    top: calc(var(--menu-top, 4px) + env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 40;
+  }
+}

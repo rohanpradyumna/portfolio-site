@@ -3,7 +3,7 @@ import { ExperiencePage } from '@/components/work/ExperiencePage';
 
 const title = 'Experience · Rohan Pradyumna';
 const description =
-  'Where Rohan Pradyumna has worked: Yottaflex, NSP Systems, Intripid and Flock Shopping. The problem, the call and the result behind each role.';
+  'Where Rohan Pradyumna has worked: YottaFlex, NSP Systems, Intripid and Flock Shopping. The problem, the call and the result behind each role.';
 
 export const metadata: Metadata = {
   title,

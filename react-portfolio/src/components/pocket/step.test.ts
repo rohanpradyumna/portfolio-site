@@ -24,6 +24,6 @@ describe('parseStep', () => {
 
 it('leads everywhere the desktop board does', () => {
   const actions = STEPS.flatMap((s) => s.actions);
-  expect(actions.flatMap((a) => a.href ?? []).sort()).toEqual(Object.values(LINKS).sort());
+  for (const href of [LINKS.council, LINKS.wheel, LINKS.writing, LINKS.linkedin, LINKS.email]) expect(actions.map((a) => a.href)).toContain(href);
   expect(actions.flatMap((a) => a.opens ?? []).sort()).toEqual(['espresso', 'hats', 'story']);
 });

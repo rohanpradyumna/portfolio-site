@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { marked } from "marked";
-import { formatDate, getPost, getPostSlugs } from "@/lib/posts";
+import { SiteMenu } from "@/components/menu";
+import { LINKS } from "@/data/links";
+import { formatDate, getPost, getPostList, getPostSlugs, nextPost } from "@/lib/posts";
 import ReadAloud from "./ReadAloud";
 import "./post.css";
 
@@ -57,6 +60,7 @@ export default async function BlogPostPage({
   const post = await getPost(slug);
   if (!post) notFound();
 
+  const next = nextPost(await getPostList(), slug);
   const html = await marked.parse(post.body, { gfm: true, breaks: true });
   const words = post.body
     .replace(/```[\s\S]*?```/g, " ")
@@ -71,12 +75,13 @@ export default async function BlogPostPage({
       <div className="postBoard" />
 
       <div className="postBrand">
-        <a href="/" aria-label="rohan, back to the board">
+        <a href="/" aria-label="rohan, back home">
           <span className="name">rohan</span>
           <span className="dot" aria-hidden="true" />
         </a>
         <span className="sub">writing</span>
       </div>
+      <SiteMenu pinned />
 
       <div className="postScroll">
       <article className="postContentWrap">
@@ -106,6 +111,20 @@ export default async function BlogPostPage({
           className="postBody"
           dangerouslySetInnerHTML={{ __html: html }}
         />
+
+        <footer className="postEnd">
+          {next && (
+            <Link href={`/blog/${next.slug}`} className="postNext">
+              <span className="postNextLine">Next post</span>
+              <span className="postNextTitle">
+                {next.title} <span aria-hidden="true">→</span>
+              </span>
+            </Link>
+          )}
+          <a href={LINKS.email} className="postEmail">
+            Email me
+          </a>
+        </footer>
       </article>
       </div>
     </>

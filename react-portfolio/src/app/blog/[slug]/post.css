@@ -195,13 +195,51 @@
   border-bottom: 2px solid var(--ink);
 }
 
+/* The end: the next post, and a way to say something about this one. Nothing else. */
+.postEnd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  margin-top: 56px;
+  padding-top: 32px;
+  border-top: 1px solid var(--grid-strong);
+}
+.postNext { display: block; color: var(--ink); text-decoration: none; }
+.postNextLine { display: block; margin-bottom: 4px; font-size: 1rem; color: var(--ink-secondary); }
+.postNextTitle {
+  font-family: var(--font-serif);
+  font-size: min(2.25rem, 13vw);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--accent-orange);
+  text-underline-offset: 6px;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.postNextTitle span { display: inline-block; transition: transform 200ms var(--ease-out); }
+.postEmail {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink);
+  text-underline-offset: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .postNext:hover .postNextTitle span { transform: translateX(6px); }
+}
+
 @media (max-width: 768px), (max-height: 500px) and (max-width: 1024px) {
   /* The page itself scrolls on phones: the browser's bars tuck away, a tap on the
      status bar goes to the top, and the mark leaves with the page instead of
      sitting on the words. */
   .postScroll { position: relative; inset: auto; overflow: visible; }
   .postBrand { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); gap: 6px; }
-  .postBrand .name { font-size: 28px; }
+  .postBrand .name { font-size: 28px; line-height: 1; }
   .postBrand .dot { width: 5px; height: 5px; }
   .postBrand .sub { display: none; }
   .postContentWrap { padding: 72px max(20px, env(safe-area-inset-right)) 64px max(20px, env(safe-area-inset-left)); }
